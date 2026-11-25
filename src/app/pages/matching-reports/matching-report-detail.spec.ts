@@ -6,6 +6,13 @@ import { TipApi } from '../../core/api/tip-api';
 import { MatchingReport } from '../../core/models/matching';
 import { NormalizedJobDetail } from '../../core/models/normalized-job';
 import { MatchingReportDetailPage } from './matching-report-detail';
+import { AuthStore } from '../../core/state/auth-store';
+
+/** The real AuthStore needs a configured OIDC client; these pages only read the session. */
+const signedOutAuth = {
+  provide: AuthStore,
+  useValue: { authSession: () => ({ token: null, sessionKey: null, user: null }), isAuthenticated: () => false },
+};
 
 const currentExplanation = {
   requirements: [{ criterion: 'Experience', judgment: 'Yes', evidence: 'Eight years' }],
@@ -46,7 +53,7 @@ describe('MatchingReportDetailPage', () => {
     params = new BehaviorSubject(convertToParamMap({ id: 'report-1' }));
     await TestBed.configureTestingModule({
       imports: [MatchingReportDetailPage],
-      providers: [
+      providers: [signedOutAuth,
         provideRouter([]),
         { provide: TipApi, useValue: api },
         {

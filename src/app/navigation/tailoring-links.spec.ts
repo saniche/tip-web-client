@@ -8,6 +8,13 @@ import { TailoredCvStore } from '../core/state/tailored-cv-store';
 import { NormalizedJobDetail } from '../pages/normalized-job-detail/normalized-job-detail';
 import { MatchingReportDetailPage } from '../pages/matching-reports/matching-report-detail';
 import { TailoredCvRequestDetail } from '../pages/tailored-cvs/tailored-cv-request-detail/tailored-cv-request-detail';
+import { AuthStore } from '../core/state/auth-store';
+
+/** The real AuthStore needs a configured OIDC client; these pages only read the session. */
+const signedOutAuth = {
+  provide: AuthStore,
+  useValue: { authSession: () => ({ token: null, sessionKey: null, user: null }), isAuthenticated: () => false },
+};
 
 function route(id: string) {
   const params = convertToParamMap({ id });
@@ -22,7 +29,7 @@ describe('contextual tailoring links', () => {
       desirables: null, toolsAndTechnologies: null, additionals: null, status: 'completed',
       submitterId: null, createdAt: null, hasWriteAccess: false, isInterested: false, isApplied: false,
     };
-    TestBed.configureTestingModule({ imports: [NormalizedJobDetail], providers: [
+    TestBed.configureTestingModule({ imports: [NormalizedJobDetail], providers: [signedOutAuth,
       provideRouter([]), { provide: ActivatedRoute, useValue: route('job-1') },
       { provide: TipApi, useValue: { getNormalizedJob: () => of(job) } },
     ] });
@@ -33,7 +40,7 @@ describe('contextual tailoring links', () => {
   });
 
   it('retains the report identifier in the report detail action', () => {
-    TestBed.configureTestingModule({ imports: [MatchingReportDetailPage], providers: [
+    TestBed.configureTestingModule({ imports: [MatchingReportDetailPage], providers: [signedOutAuth,
       provideRouter([]), { provide: ActivatedRoute, useValue: route('report-1') },
       { provide: TipApi, useValue: {
         getMatchingReport: () => of({ id: 'report-1', status: 'archived', profileId: 'profile-1', results: [] }),
@@ -62,7 +69,7 @@ describe('contextual tailoring links', () => {
       submitting: signal(false), submissionUncertain: signal(false), trackRequest: vi.fn(),
       stopTracking: vi.fn(), downloadDocument,
     };
-    TestBed.configureTestingModule({ imports: [TailoredCvRequestDetail], providers: [
+    TestBed.configureTestingModule({ imports: [TailoredCvRequestDetail], providers: [signedOutAuth,
       provideRouter([]), { provide: ActivatedRoute, useValue: route('request-1') },
       { provide: TailoredCvStore, useValue: store }, { provide: TipApi, useValue: {} },
     ] });

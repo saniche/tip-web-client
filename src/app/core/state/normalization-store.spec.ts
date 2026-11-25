@@ -5,7 +5,7 @@ import { NormalizationStore } from './normalization-store';
 import { AuthStore } from './auth-store';
 
 const userKey = 'tip.user.v1.test%40example%2Etest.normalization.submissions';
-const auth = { authSession: () => ({ token: 'token', user: { email: 'test@example.test' } }) };
+const auth = { authSession: () => ({ sessionKey: 'token', user: { email: 'test@example.test' } }) };
 
 describe('NormalizationStore', () => {
   let store: InstanceType<typeof NormalizationStore>;

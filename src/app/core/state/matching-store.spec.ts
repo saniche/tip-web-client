@@ -12,7 +12,7 @@ import { writeUserStorage } from '../utils/user-storage';
 const owner = 'test@example.test';
 const storageKey = 'tip.user.v1.test%40example%2Etest.matching.session';
 const authProvider = { provide: AuthStore, useValue: {
-  authSession: () => ({ token: 'token', user: { email: owner } }),
+  authSession: () => ({ sessionKey: 'token', user: { email: owner } }),
 } };
 
 describe('MatchingStore', () => {

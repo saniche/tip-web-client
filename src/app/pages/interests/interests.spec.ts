@@ -72,7 +72,7 @@ describe('Interests Component', () => {
       providers: [
         provideRouter([]),
         { provide: TipApi, useValue: api },
-        { provide: AuthStore, useValue: { authSession: () => ({ token: 'token', user: { email: 'test@example.test' } }) } },
+        { provide: AuthStore, useValue: { authSession: () => ({ sessionKey: 'token', user: { email: 'test@example.test' } }) } },
         {
           provide: ActivatedRoute,
           useValue: {

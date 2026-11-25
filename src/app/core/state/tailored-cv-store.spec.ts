@@ -64,7 +64,7 @@ describe('TailoredCvStore', () => {
       providers: [
         TailoredCvStore,
         { provide: TipApi, useValue: api },
-        { provide: AuthStore, useValue: { authSession: () => ({ token: 'token', user: { email: 'test@example.test' } }) } },
+        { provide: AuthStore, useValue: { authSession: () => ({ sessionKey: 'token', user: { email: 'test@example.test' } }) } },
       ],
     });
     store = TestBed.inject(TailoredCvStore);
@@ -110,7 +110,7 @@ describe('TailoredCvStore', () => {
         providers: [
           TailoredCvStore,
           { provide: TipApi, useValue: api },
-          { provide: AuthStore, useValue: { authSession: () => ({ token: 'token', user: { email: 'test@example.test' } }) } },
+          { provide: AuthStore, useValue: { authSession: () => ({ sessionKey: 'token', user: { email: 'test@example.test' } }) } },
         ],
       });
       store = TestBed.inject(TailoredCvStore);
@@ -130,7 +130,7 @@ describe('TailoredCvStore', () => {
         providers: [
           TailoredCvStore,
           { provide: TipApi, useValue: api },
-          { provide: AuthStore, useValue: { authSession: () => ({ token: 'token', user: { email: 'test@example.test' } }) } },
+          { provide: AuthStore, useValue: { authSession: () => ({ sessionKey: 'token', user: { email: 'test@example.test' } }) } },
         ],
       });
       store = TestBed.inject(TailoredCvStore);

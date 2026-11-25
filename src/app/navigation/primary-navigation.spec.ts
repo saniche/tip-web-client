@@ -35,9 +35,10 @@ describe('primary navigation', () => {
     const testRoutes = routes.map((route) => route.redirectTo !== undefined
       ? route : { ...route, component: Page, loadComponent: undefined });
     const isAuthenticated = vi.fn(() => true);
+    const auth = { ensureAuthenticated: vi.fn(async () => isAuthenticated()), login: vi.fn(), isAuthenticated };
     TestBed.configureTestingModule({ imports: [PrimaryNavigation], providers: [
       provideRouter(testRoutes),
-      { provide: AuthStore, useValue: { Refresh: vi.fn(), isAuthenticated } },
+      { provide: AuthStore, useValue: auth },
     ] });
     const fixture = TestBed.createComponent(PrimaryNavigation);
     fixture.detectChanges();
@@ -70,7 +71,8 @@ describe('primary navigation', () => {
     openTailoring();
     root.querySelector<HTMLAnchorElement>('a[href="/tailoring-session"]')!.click();
     await navigate.mock.results[navigate.mock.results.length - 1].value;
-    expect(router.url).toBe('/auth?returnUrl=%2Ftailoring-session');
+    expect(router.url).toBe('/tailored-cvs');
+    expect(auth.login).toHaveBeenCalledWith('/tailoring-session');
   }, 10_000);
 
   it('marks the correct area and exact page even with query parameters', async () => {

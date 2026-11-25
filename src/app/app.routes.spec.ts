@@ -10,7 +10,7 @@ import { AuthStore } from './core/state/auth-store';
 @Component({ template: '' })
 class RouteTestPage {}
 
-const publicPaths = ['', 'dashboard', 'normalized-jobs', 'auth', 'auth/register', '**'];
+const publicPaths = ['', 'dashboard', 'normalized-jobs', 'auth', 'auth/callback', 'auth/register', '**'];
 const protectedUrls = [
   '/profile',
   '/profiles',
@@ -35,15 +35,17 @@ const protectedUrls = [
 
 describe('route authentication policy', () => {
   const auth = {
-    Refresh: vi.fn(),
-    isAuthenticated: vi.fn(() => false),
+    ensureAuthenticated: vi.fn(() => Promise.resolve(false)),
+    login: vi.fn(),
+    register: vi.fn(),
   };
   let router: Router;
   let harness: RouterTestingHarness;
 
   beforeEach(async () => {
-    auth.Refresh.mockClear();
-    auth.isAuthenticated.mockReset().mockReturnValue(false);
+    auth.ensureAuthenticated.mockReset().mockResolvedValue(false);
+    auth.login.mockClear();
+    auth.register.mockClear();
     const testRoutes: Routes = routes.map((route) =>
       route.redirectTo !== undefined
         ? route
@@ -56,7 +58,7 @@ describe('route authentication policy', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  it('requires the existing guard on every feature route except the two public pages', () => {
+  it('requires the existing guard on every feature route except the public pages', () => {
     for (const route of routes) {
       if (publicPaths.includes(route.path ?? '')) {
         expect(route.canActivate ?? [], route.path).not.toContain(authGuard);
@@ -67,7 +69,7 @@ describe('route authentication policy', () => {
   });
 
   it('allows public pages and preserves dashboard redirects while signed out', async () => {
-    for (const url of ['/dashboard', '/normalized-jobs', '/auth', '/auth/register']) {
+    for (const url of ['/dashboard', '/normalized-jobs', '/auth', '/auth/callback']) {
       await harness.navigateByUrl(url, RouteTestPage);
       expect(router.url).toBe(url);
     }
@@ -77,17 +79,25 @@ describe('route authentication policy', () => {
     }
   });
 
-  it('redirects protected destinations to sign-in with the original URL', async () => {
+  it('sends protected destinations to Keycloak sign-in with the original URL', async () => {
     for (const url of protectedUrls) {
-      await harness.navigateByUrl(url, RouteTestPage);
-      const current = router.parseUrl(router.url);
-      expect(current.root.children['primary']?.segments.map((segment) => segment.path)).toEqual(['auth']);
-      expect(current.queryParams['returnUrl']).toBe(url);
+      auth.login.mockClear();
+      await harness.navigateByUrl('/dashboard', RouteTestPage);
+      await harness.navigateByUrl(url);
+      expect(router.url).toBe('/dashboard');
+      expect(auth.login).toHaveBeenCalledExactlyOnceWith(url);
     }
   });
 
+  it('opens Keycloak account creation from the register route', async () => {
+    await harness.navigateByUrl('/dashboard', RouteTestPage);
+    await harness.navigateByUrl('/auth/register');
+    expect(auth.register).toHaveBeenCalledOnce();
+    expect(router.url).toBe('/dashboard');
+  });
+
   it('allows authenticated users to reach every protected destination', async () => {
-    auth.isAuthenticated.mockReturnValue(true);
+    auth.ensureAuthenticated.mockResolvedValue(true);
     for (const url of protectedUrls) {
       await harness.navigateByUrl(url, RouteTestPage);
       expect(router.url).toBe(url);

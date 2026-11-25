@@ -16,7 +16,7 @@ describe('existing route compatibility', () => {
       ? route : { ...route, component: Page, loadComponent: undefined });
     TestBed.configureTestingModule({ providers: [
       provideRouter(testRoutes),
-      { provide: AuthStore, useValue: { Refresh: vi.fn(), isAuthenticated: () => true } },
+      { provide: AuthStore, useValue: { ensureAuthenticated: vi.fn(async () => true), login: vi.fn(), isAuthenticated: () => true } },
     ] });
     const router = TestBed.inject(Router);
     const context = TestBed.inject(NavigationContext);

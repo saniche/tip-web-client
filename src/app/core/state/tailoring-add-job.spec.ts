@@ -15,8 +15,8 @@ const job: NormalizedJobDetail = {
 };
 
 describe('Adding a job to a tailoring draft', () => {
-  const auth = signal<{ token: string | null; user: { email: string } | null }>({
-    token: 'token-a', user: { email: 'a@example.test' },
+  const auth = signal<{ sessionKey: string | null; user: { email: string } | null }>({
+    sessionKey: 'token-a', user: { email: 'a@example.test' },
   });
   let api: {
     listProfiles: ReturnType<typeof vi.fn>;
@@ -27,7 +27,7 @@ describe('Adding a job to a tailoring draft', () => {
   };
 
   beforeEach(() => {
-    auth.set({ token: 'token-a', user: { email: 'a@example.test' } });
+    auth.set({ sessionKey: 'token-a', user: { email: 'a@example.test' } });
     const records = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => records.get(key) ?? null,
@@ -169,14 +169,14 @@ describe('Adding a job to a tailoring draft', () => {
   it('isolates accounts even before the authentication effect flushes', () => {
     const store = TestBed.inject(TailoredCvStore);
     expect(store.addJobFromDetail(job)).toBe('added');
-    auth.set({ token: 'token-b', user: { email: 'b@example.test' } });
+    auth.set({ sessionKey: 'token-b', user: { email: 'b@example.test' } });
     expect(store.addJobFromDetail({ ...job, id: 'job-b' })).toBe('added');
     expect(store.sessionCoordinator.session.jobIds()).toEqual(['job-b']);
     TestBed.tick();
-    auth.set({ token: 'token-a2', user: { email: 'a@example.test' } });
+    auth.set({ sessionKey: 'token-a2', user: { email: 'a@example.test' } });
     TestBed.tick();
     expect(store.sessionCoordinator.session.jobIds()).toEqual(['job-1']);
-    auth.set({ token: null, user: null });
+    auth.set({ sessionKey: null, user: null });
     expect(store.addJobFromDetail(job)).toBe('unauthenticated');
   });
 });

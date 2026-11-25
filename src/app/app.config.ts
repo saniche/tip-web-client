@@ -23,6 +23,9 @@ export const appConfig: ApplicationConfig = {
         silentRenew: true,
         renewTimeBeforeTokenExpiresInSeconds: 30,
         ignoreNonceAfterRefresh: true,
+        // Keycloak issues refresh tokens for the standard flow without `offline_access`;
+        // requesting it would create long-lived offline sessions instead.
+        disableRefreshTokenOfflineAccessScopeWarning: true,
         triggerAuthorizationResultEvent: true,
         logLevel: environment.production ? LogLevel.Error : LogLevel.Warn,
       },

@@ -37,7 +37,7 @@ describe('Adding a tailoring job in place', () => {
           { path: 'tailoring-session', component: TailoredCvSetup },
         ]),
         { provide: AuthStore, useValue: {
-          authSession: () => ({ token: 'token', user: { email: 'user@example.test' } }),
+          authSession: () => ({ sessionKey: 'token', user: { email: 'user@example.test' } }),
         } },
         { provide: TipApi, useValue: {
           getNormalizedJob: () => of(job),

@@ -34,12 +34,12 @@ describe('MatchingSessionPage', () => {
     getMatchingReport: ReturnType<typeof vi.fn>;
   };
   let store: MatchingStore;
-  const authSession = signal<{ token: string | null; user: { email: string } | null }>({
-    token: 'token', user: { email: 'test@example.test' },
+  const authSession = signal<{ sessionKey: string | null; user: { email: string } | null }>({
+    sessionKey: 'token', user: { email: 'test@example.test' },
   });
 
   beforeEach(async () => {
-    authSession.set({ token: 'token', user: { email: 'test@example.test' } });
+    authSession.set({ sessionKey: 'token', user: { email: 'test@example.test' } });
     const records = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => records.get(key) ?? null,
@@ -257,7 +257,7 @@ describe('MatchingSessionPage', () => {
     api.listProfiles.mockReturnValueOnce(oldList).mockReturnValueOnce(of([secondProfile]));
     addJob();
     const page = render();
-    authSession.set({ token: 'other-token', user: { email: 'other@example.test' } });
+    authSession.set({ sessionKey: 'other-token', user: { email: 'other@example.test' } });
     TestBed.tick();
     addJob();
     fixture.detectChanges();
