@@ -27,12 +27,12 @@ export class TailoringHistoryStore {
     const generation = ++this.generation;
     const session = this.auth.authSession();
     const owner = session.user?.email ?? null;
-    const token = session.token ?? null;
+    const token = session.sessionKey ?? null;
 
     const isCurrent = (): boolean =>
       generation === this.generation &&
       owner === (this.auth.authSession().user?.email ?? null) &&
-      token === (this.auth.authSession().token ?? null);
+      token === (this.auth.authSession().sessionKey ?? null);
 
     this.historyLoading.set(true);
     this.historyError.set(null);

@@ -115,7 +115,7 @@ export class NormalizationStore extends signalStore(
     let token: string | null = null;
     const isOwnerCurrent = (): boolean => {
       const current = auth.authSession();
-      return !!owner && !!token && owner === (current.user?.email ?? null) && token === current.token;
+      return !!owner && !!token && owner === (current.user?.email ?? null) && token === current.sessionKey;
     };
 
     const updateSubmission = (
@@ -341,10 +341,10 @@ export class NormalizationStore extends signalStore(
     onInit(store) {
       const auth = inject(AuthStore);
       const session = auth.authSession();
-      store.changeOwner(session.user?.email ?? null, session.token ?? null);
+      store.changeOwner(session.user?.email ?? null, session.sessionKey ?? null);
       effect(() => {
         const current = auth.authSession();
-        store.changeOwner(current.user?.email ?? null, current.token ?? null);
+        store.changeOwner(current.user?.email ?? null, current.sessionKey ?? null);
       });
     },
     onDestroy(store) {

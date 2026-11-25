@@ -22,7 +22,7 @@ export class TailoringSessionCoordinator {
     effect(() => {
       const state = this.session.session();
       const auth = this.auth.authSession();
-      const ownerKey = auth.token && auth.user?.email ? `${auth.user.email}\0${auth.token}` : '';
+      const ownerKey = auth.sessionKey && auth.user?.email ? `${auth.user.email}\0${auth.sessionKey}` : '';
       if (ownerKey !== this.ownerKey) {
         this.ownerKey = ownerKey;
         this.queueGeneration++;
@@ -30,8 +30,8 @@ export class TailoringSessionCoordinator {
         this.queueSubscription = null;
         this.queueLoading.set(false);
       }
-      const key = state.status === 'processing' && state.requestId && auth.token && auth.user?.email
-        ? `${auth.user.email}\0${auth.token}\0${state.requestId}`
+      const key = state.status === 'processing' && state.requestId && auth.sessionKey && auth.user?.email
+        ? `${auth.user.email}\0${auth.sessionKey}\0${state.requestId}`
         : '';
       if (key === this.trackingKey) return;
       this.tracking?.unsubscribe();
@@ -52,14 +52,14 @@ export class TailoringSessionCoordinator {
     if (this.queueLoading() || !['submitting', 'processing'].includes(state.status ?? '')) return;
     const auth = this.auth.authSession();
     const owner = auth.user?.email;
-    const token = auth.token;
+    const token = auth.sessionKey;
     const generation = this.queueGeneration;
     this.queueLoading.set(true);
     this.warning.set(null);
     this.queueSubscription = this.api.getMatchingReport(reportId).subscribe({
       next: (report) => {
         if (generation !== this.queueGeneration || owner !== this.auth.authSession().user?.email ||
-            token !== this.auth.authSession().token) return;
+            token !== this.auth.authSession().sessionKey) return;
         this.queueLoading.set(false);
         if (report.id !== reportId) {
           this.warning.set('The matching service returned a different report. Please try again.');
@@ -79,7 +79,7 @@ export class TailoringSessionCoordinator {
       },
       error: (error: unknown) => {
         if (generation !== this.queueGeneration || owner !== this.auth.authSession().user?.email ||
-            token !== this.auth.authSession().token) return;
+            token !== this.auth.authSession().sessionKey) return;
         console.error('Unable to load the matching report', error);
         this.queueLoading.set(false);
         this.warning.set('The matching report could not be queued. Please try again.');
@@ -90,9 +90,9 @@ export class TailoringSessionCoordinator {
   private track(requestId: string, generation: number): void {
     const auth = this.auth.authSession();
     const owner = auth.user?.email;
-    const token = auth.token;
+    const token = auth.sessionKey;
     const isCurrent = (): boolean => generation === this.generation &&
-      owner === this.auth.authSession().user?.email && token === this.auth.authSession().token;
+      owner === this.auth.authSession().user?.email && token === this.auth.authSession().sessionKey;
     this.tracking = timer(0, 2000).pipe(
       exhaustMap(() => {
         if (!isCurrent()) return EMPTY;

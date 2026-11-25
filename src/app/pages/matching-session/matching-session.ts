@@ -61,7 +61,7 @@ export class MatchingSessionPage implements OnDestroy {
       const sessionId = this.sessionId();
       const auth = this.auth.authSession();
       untracked(() => {
-        if (sessionId && auth.token && auth.user?.email) {
+        if (sessionId && auth.sessionKey && auth.user?.email) {
           this.loadProfiles();
         } else {
           this.profileRequest++;
@@ -152,7 +152,7 @@ export class MatchingSessionPage implements OnDestroy {
   private loadProfiles(): void {
     const sessionId = this.sessionId();
     const auth = this.auth.authSession();
-    const token = auth.token;
+    const token = auth.sessionKey;
     const owner = auth.user?.email;
     const request = ++this.profileRequest;
     this.profileAvailability.set('loading');
@@ -194,7 +194,7 @@ export class MatchingSessionPage implements OnDestroy {
     return (
       request === this.profileRequest &&
       sessionId === this.sessionId() &&
-      token === current.token &&
+      token === current.sessionKey &&
       owner === current.user?.email
     );
   }

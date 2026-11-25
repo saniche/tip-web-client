@@ -41,21 +41,21 @@ export class TailoredContentManager
   previewDocument(id: string): void {
     const generation = ++this.previewGeneration;
     const owner = this.auth.authSession().user?.email ?? null;
-    const token = this.auth.authSession().token ?? null;
+    const token = this.auth.authSession().sessionKey ?? null;
     this.state.update(s => ({ ...s, preview: null, documentError: null, documentLoading: true }));
     this.api.downloadTailoredDocument(id).subscribe({
       next: (blob) => {
         void blob.text().then((text) => {
-          if (generation !== this.previewGeneration || owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().token ?? null)) return;
+          if (generation !== this.previewGeneration || owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().sessionKey ?? null)) return;
           this.state.update(s => ({ ...s, preview: text, documentLoading: false }));
         }).catch((error: unknown) => {
-          if (generation !== this.previewGeneration || owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().token ?? null)) return;
+          if (generation !== this.previewGeneration || owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().sessionKey ?? null)) return;
           console.error('Unable to read document preview', error);
           this.state.update(s => ({ ...s, documentLoading: false, documentError: 'Unable to read the document preview. Please retry.' }));
         });
       },
       error: (error: unknown) => {
-        if (generation !== this.previewGeneration || owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().token ?? null)) return;
+        if (generation !== this.previewGeneration || owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().sessionKey ?? null)) return;
         console.error('Unable to retrieve document preview', error);
         this.state.update(s => ({ ...s, documentLoading: false, documentError: 'Unable to retrieve the document. Please retry.' }));
       },
@@ -64,11 +64,11 @@ export class TailoredContentManager
 
   downloadDocument(id: string, filename: string | null): void {
     const owner = this.auth.authSession().user?.email ?? null;
-    const token = this.auth.authSession().token ?? null;
+    const token = this.auth.authSession().sessionKey ?? null;
     this.state.update(s => ({ ...s, documentError: null }));
     this.api.downloadTailoredDocument(id).subscribe({
       next: (blob) => {
-        if (owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().token ?? null)) return;
+        if (owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().sessionKey ?? null)) return;
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
@@ -77,7 +77,7 @@ export class TailoredContentManager
         setTimeout(() => URL.revokeObjectURL(url), 0);
       },
       error: (error: unknown) => {
-        if (owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().token ?? null)) return;
+        if (owner !== (this.auth.authSession().user?.email ?? null) || token !== (this.auth.authSession().sessionKey ?? null)) return;
         console.error('Unable to download CV', error);
         this.state.update(s => ({ ...s, documentError: 'Unable to download the document. Please retry.' }));
       },
