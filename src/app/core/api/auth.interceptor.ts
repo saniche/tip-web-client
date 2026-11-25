@@ -2,26 +2,22 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { LocalAuthStore } from '../state/local-auth-store';
+import { AuthStore } from '../state/auth-store';
 import { environment } from '../../../environments/environment';
 
+/** Adds the Keycloak access token to backend API requests and re-authenticates on 401. */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const apiBase = environment.baseUrl.replace(/\/$/, '');
   const isApiRequest = request.url === apiBase || request.url.startsWith(`${apiBase}/`);
-  if (!isApiRequest || request.url.startsWith(`${apiBase}/auth/login`) ||
-      request.url.startsWith(`${apiBase}/auth/register`)) {
+  if (!isApiRequest) {
     return next(request);
   }
 
-  const authStore = inject(LocalAuthStore);
+  const authStore = inject(AuthStore);
   const router = inject(Router);
-  const token = authStore.token();
+  const { token, sessionKey } = authStore.authSession();
   const authenticatedRequest = token
-    ? request.clone({
-        setHeaders: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
+    ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
     : request;
 
   return next(authenticatedRequest).pipe(
@@ -29,12 +25,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       if (
         error instanceof HttpErrorResponse &&
         error.status === 401 &&
-        !!token &&
-        authStore.token() === token
+        !!sessionKey &&
+        authStore.authSession().sessionKey === sessionKey
       ) {
-        authStore.logout();
-        const returnUrl = encodeURIComponent(router.url);
-        void router.navigateByUrl(`/auth?returnUrl=${returnUrl}`);
+        authStore.login(router.url);
       }
 
       return throwError(() => error);

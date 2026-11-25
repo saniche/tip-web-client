@@ -1,11 +1,11 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthStore } from './core/state/auth-store';
 import { PrimaryNavigation } from './navigation/primary-navigation';
 import { toast, NgxSonnerToaster } from 'ngx-sonner';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, PrimaryNavigation, NgxSonnerToaster],
+  imports: [RouterOutlet, RouterLink, PrimaryNavigation, NgxSonnerToaster],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -20,11 +20,14 @@ export class App implements OnInit {
   protected readonly isAuthenticated = this.authStore.isAuthenticated;
 
   ngOnInit(): void {
-    this.authStore.Refresh();
+    void this.authStore.ensureAuthenticated();
   }
-  
+
+  protected login(): void {
+    this.authStore.login(this.router.url);
+  }
+
   protected logout(): void {
     this.authStore.logout();
-    void this.router.navigateByUrl('/dashboard');
   }
 }

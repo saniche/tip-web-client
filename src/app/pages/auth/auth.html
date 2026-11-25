@@ -1,36 +1,20 @@
 <section class="auth-card mx-auto">
   <div class="auth-card__intro">
-    <p class="auth-kicker">API authentication</p>
-    <h1>Start an authenticated session.</h1>
+    <p class="auth-kicker">Account</p>
+    <h1>{{ isAuthenticated() ? 'You are signed in.' : 'Sign in to continue.' }}</h1>
   </div>
-  
-  @if (!isAuthenticated()) {
-  <form class="row g-3" [formGroup]="form" (ngSubmit)="submit()">
-    <label class="col-12">
-      Email
-      <input class="form-control" type="email" formControlName="email" placeholder="name@example.com" />
-    </label>
 
-    <label class="col-12">
-      Password
-      <input class="form-control" type="password" formControlName="password"  />
-    </label>
-
-    <div class="col-12">
-      <button class="btn btn-primary w-100" type="submit">Authenticate</button>
-    </div>
-  </form>
-  @if (authenticationError()) {
-  <section class="auth-status auth-status--error" aria-live="polite">
-    <strong>Login failed</strong>
-    <p>{{ authenticationError() }}</p>
-  </section>
+  @if (isAuthenticated()) {
+    <section class="auth-status" aria-label="Current session">
+      <strong>Authenticated</strong>
+      <p>{{ auth().user?.email }}</p>
+    </section>
+    <a class="btn btn-primary w-100" routerLink="/dashboard">Go to dashboard</a>
+  } @else {
+    <p>You'll be sent to the secure sign-in page and brought back here afterwards.</p>
+    <button class="btn btn-primary w-100" type="button" (click)="signIn()">Sign in</button>
+    <button class="btn btn-link auth-link" type="button" (click)="createAccount()">
+      Create a new account
+    </button>
   }
-  }
-  <section class="auth-status" aria-label="Current session">
-    <strong>{{ isAuthenticated() ? 'Authenticated' : 'Awaiting login' }}</strong>
-    <p>{{ auth().user?.email }}</p>
-  </section>
-
-  <a class="auth-link" href="/auth/register">Create a new account</a>
 </section>
