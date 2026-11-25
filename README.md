@@ -252,9 +252,9 @@ The API base URL is configured through Angular environment files:
 | ----------------- | -------------------------------------------- | ----------------------------------------- |
 | Local development | `src/environments/environment.ts`            | `http://localhost:8000/api/v1`            |
 | Staging           | `src/environments/environment.staging.ts`    | `https://staging-api.tip.example.com/api` |
-| Production        | `src/environments/environment.production.ts` | `https://api.tip.example.com/api`         |
+| Production        | `src/environments/environment.production.ts` | `https://tip-api.saniche.dev/api/v1`      |
 
-The staging and production hostnames above are the placeholders currently present in the repository. Replace them with the deployed API URLs before using those environments.
+The staging hostname above is a placeholder. Replace it with the deployed API URL before using that environment.
 
 Update the relevant environment file when pointing the client to another API instance. Do not place secrets or private credentials in frontend environment files.
 
@@ -268,7 +268,7 @@ Each environment file has an `auth` block for Keycloak:
 | `clientId`  | `job-process-web`                          | Public client; no secret                    |
 | `scope`     | `openid profile email`                     | `email` is required to identify the user    |
 
-The staging and production `authority` values are placeholders. Replace them with the deployed Keycloak realm URLs.
+In production the `authority` is `https://auth.saniche.dev/realms/job-process`. The staging value is a placeholder.
 
 The Keycloak client must:
 
