@@ -8,14 +8,14 @@ import { AuthStore } from './auth-store';
 import { MatchingStore } from './matching-store';
 
 describe('MatchingStore account isolation', () => {
-  const session = signal<{ token: string | null; user: { email: string } | null }>({
-    token: 'token-a', user: { email: 'a@example.test' },
+  const session = signal<{ sessionKey: string | null; user: { email: string } | null }>({
+    sessionKey: 'token-a', user: { email: 'a@example.test' },
   });
   let profile: Subject<ProfileVersionDetail>;
   let listInterests: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    session.set({ token: 'token-a', user: { email: 'a@example.test' } });
+    session.set({ sessionKey: 'token-a', user: { email: 'a@example.test' } });
     const records = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => records.get(key) ?? null,
@@ -45,7 +45,7 @@ describe('MatchingStore account isolation', () => {
     });
     store.selectProfile('profile-a');
     store.confirmMatching();
-    session.set({ token: null, user: null });
+    session.set({ sessionKey: null, user: null });
     profile.next({
       id: 'profile-a',
       data: {},
@@ -58,10 +58,10 @@ describe('MatchingStore account isolation', () => {
     expect(listInterests).not.toHaveBeenCalled();
     TestBed.tick();
     expect(store.session()).toBeNull();
-    session.set({ token: 'token-b', user: { email: 'b@example.test' } });
+    session.set({ sessionKey: 'token-b', user: { email: 'b@example.test' } });
     TestBed.tick();
     expect(store.session()).toBeNull();
-    session.set({ token: 'token-a2', user: { email: 'a@example.test' } });
+    session.set({ sessionKey: 'token-a2', user: { email: 'a@example.test' } });
     TestBed.tick();
     expect(store.session()?.selectedJobs.map((job) => job.jobId)).toEqual(['job-a']);
     expect(store.session()?.state).toBe('open');
@@ -76,9 +76,9 @@ describe('MatchingStore account isolation', () => {
     });
     store.selectProfile('profile-a');
     store.confirmMatching();
-    session.set({ token: null, user: null });
+    session.set({ sessionKey: null, user: null });
     TestBed.tick();
-    session.set({ token: 'token-a2', user: { email: 'a@example.test' } });
+    session.set({ sessionKey: 'token-a2', user: { email: 'a@example.test' } });
     TestBed.tick();
     const restoredId = store.session()?.id;
     store.confirmMatching();
@@ -104,7 +104,7 @@ describe('MatchingStore account isolation', () => {
       entrySource: 'normalized-jobs', interestState: 'unknown',
     });
     store.refreshInterestMembership();
-    session.set({ token: null, user: null });
+    session.set({ sessionKey: null, user: null });
     page.next({ items: [], page: 1, limit: 20, total: 40 });
     expect(listInterests).toHaveBeenCalledTimes(1);
     expect(store.membershipCheckError()).toBeNull();

@@ -13,7 +13,7 @@
           <span>{{ auth().user?.email }}</span>
           <button class="btn btn-sm" type="button" (click)="logout()">Logout</button>
         } @else {
-          <a routerLink="/auth" routerLinkActive="is-active">Login</a>
+          <button class="btn btn-sm" type="button" (click)="login()">Login</button>
         }
       </div>
     </div>

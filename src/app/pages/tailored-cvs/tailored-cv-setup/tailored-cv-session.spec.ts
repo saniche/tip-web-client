@@ -35,7 +35,7 @@ describe('Tailoring session workspace', () => {
           { path: 'tailored-cvs', component: OtherPage },
           { path: 'tailored-cvs/:id', component: OtherPage },
         ]),
-        { provide: AuthStore, useValue: { authSession: () => ({ token: 'token', user: { email: 'test@example.test' } }) } },
+        { provide: AuthStore, useValue: { authSession: () => ({ sessionKey: 'token', user: { email: 'test@example.test' } }) } },
         { provide: TipApi, useValue: {
           listProfiles: () => of([{
             created_at: '2026-10-23T12:00:00Z', id: 'profile-123', is_default: true,

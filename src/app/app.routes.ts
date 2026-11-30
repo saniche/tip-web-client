@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router';
 import { Auth } from './pages/auth/auth';
-import { Register } from './pages/auth/register/register';
+import { AuthCallback } from './pages/auth/callback/auth-callback';
 import { Dashboard } from './pages/dashboard/dashboard';
 import { ProfileComponent } from './pages/profile/profile.component';
-import { authGuard } from './core/guards/auth.guard';
+import { authGuard, registerRedirectGuard } from './core/guards/auth.guard';
 import { AreaId, NavigationDestination } from './navigation/navigation.model';
 
 function context(areaId: AreaId, pageLabel: string, parent?: NavigationDestination) {
@@ -27,8 +27,13 @@ export const routes: Routes = [
     component: Auth,
   },
   {
+    path: 'auth/callback',
+    component: AuthCallback,
+  },
+  {
     path: 'auth/register',
-    component: Register,
+    canActivate: [registerRedirectGuard],
+    children: [],
   },
   {
     path: 'jobs/interests',

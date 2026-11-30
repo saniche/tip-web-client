@@ -82,7 +82,7 @@ function matchingReport(...jobIds: (string | null)[]): MatchingReport {
 }
 
 describe('TailoringStore', () => {
-  let authSession: ReturnType<typeof signal<{ token: string | null; user: { email: string } | null }>>;
+  let authSession: ReturnType<typeof signal<{ sessionKey: string | null; user: { email: string } | null }>>;
   beforeEach(() => {
     const records = new Map<string, string>();
     vi.stubGlobal('localStorage', {
@@ -90,7 +90,7 @@ describe('TailoringStore', () => {
       setItem: (key: string, value: string) => records.set(key, value),
       removeItem: (key: string) => records.delete(key),
     });
-    authSession = signal({ token: 'token' as string | null, user: { email: owner } as { email: string } | null });
+    authSession = signal({ sessionKey: 'token' as string | null, user: { email: owner } as { email: string } | null });
     TestBed.configureTestingModule({ providers: [{ provide: AuthStore, useValue: { authSession } }] });
   });
 
@@ -104,16 +104,16 @@ describe('TailoringStore', () => {
   it('isolates accounts and restores saved jobs after logging back in', () => {
     const store = newStore();
     store.setJobs(['user-a-job']);
-    authSession.set({ token: 'token-b', user: { email: 'b@example.test' } });
+    authSession.set({ sessionKey: 'token-b', user: { email: 'b@example.test' } });
     expect(store.jobIds()).toEqual([]);
     TestBed.tick();
     expect(store.jobIds()).toEqual([]);
     store.setJobs(['user-b-job']);
-    authSession.set({ token: null, user: null });
+    authSession.set({ sessionKey: null, user: null });
     TestBed.tick();
     expect(store.jobIds()).toEqual([]);
     expect(() => store.setJobs(['anonymous'])).toThrow('authenticated user');
-    authSession.set({ token: 'token-a2', user: { email: owner } });
+    authSession.set({ sessionKey: 'token-a2', user: { email: owner } });
     TestBed.tick();
     expect(store.jobIds()).toEqual(['user-a-job']);
   });

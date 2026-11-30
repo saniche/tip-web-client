@@ -25,7 +25,7 @@ describe('responsive shell', () => {
   it('retains one navigation tree and session controls when the menu opens', () => {
     TestBed.configureTestingModule({ imports: [App], providers: [
       provideRouter([]),
-      { provide: AuthStore, useValue: { Refresh: vi.fn(), isAuthenticated: signal(false), authSession: signal({ user: null }) } },
+      { provide: AuthStore, useValue: { ensureAuthenticated: vi.fn(async () => false), login: vi.fn(), isAuthenticated: signal(false), authSession: signal({ user: null }) } },
     ] });
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -33,6 +33,6 @@ describe('responsive shell', () => {
     root.querySelector<HTMLButtonElement>('.navigation__menu-toggle')!.click();
     fixture.detectChanges();
     expect(root.querySelectorAll('nav[aria-label="Primary"]')).toHaveLength(1);
-    expect(root.querySelector('.app-shell__session a')?.textContent).toContain('Login');
+    expect(root.querySelector('.app-shell__session button')?.textContent).toContain('Login');
   });
 });

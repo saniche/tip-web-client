@@ -8,17 +8,21 @@ The client integrates with the Talent Intelligence Platform API and provides the
 
 ### Authentication
 
-- Account registration with display name, email, password, and password confirmation.
-- Login using the backend authentication endpoint.
-- Authenticated session state and logout.
-- HTTP authentication interceptor for API requests.
-- Route guards on protected workflows.
+- Sign-in, sign-up and sign-out through Keycloak (OpenID Connect Authorization Code flow
+  with PKCE, public client `job-process-web`) using
+  [`angular-auth-oidc-client`](https://github.com/damienbod/angular-auth-oidc-client).
+- Access tokens are renewed with refresh tokens before they expire, without reloading the page.
+- The HTTP interceptor adds the Keycloak access token to backend API requests. Its `aud`
+  includes `job-process-api`. An API response of 401 starts a new sign-in.
+- Route guards on protected workflows send signed-out visitors to Keycloak and bring them
+  back to the page they asked for.
+- The signed-in user's email and name come from the ID token claims.
 
 ### Browser storage
 
-- Authentication is kept in session storage. The client ends its session after its configured
-  23-hour lifetime or an authenticated API response of 401; the server remains authoritative
-  about token validity.
+- Keycloak tokens are kept in session storage by the OIDC library, so they do not outlive the
+  browser tab. Keycloak and the API remain authoritative about token validity. The token
+  stored by the previous email/password login (`auth_state`) is removed on load.
 - Saved normalization, matching, and tailoring sessions, tailoring process identifiers, and
   dashboard preferences and checklist dismissal use
   local storage scoped by the signed-in email address. A successful
@@ -154,8 +158,9 @@ These items are client-side scope observations, not statements that the correspo
 | ----------------------- | -------------------------------------------- |
 | `/`                     | Redirect to dashboard                        |
 | `/dashboard`            | Dashboard overview                           |
-| `/auth`                 | Login                                        |
-| `/auth/register`        | Account registration                         |
+| `/auth`                 | Sign in or create an account (via Keycloak)  |
+| `/auth/callback`        | Keycloak sign-in redirect target             |
+| `/auth/register`        | Opens the Keycloak sign-up page              |
 | `/profile`              | Candidate profile builder and editor         |
 | `/profiles`             | Profile version list                         |
 | `/profiles/:id`         | Profile version details                      |
@@ -177,7 +182,7 @@ These items are client-side scope observations, not statements that the correspo
 | `/applications/new`     | Create an application entry                  |
 | `/applications/:id`     | View and edit an application entry           |
 
-Dashboard and the normalized job listing routes are publicly accessible. Sign-in and registration are also public so users can authenticate. All other feature routes, including normalized job details, require authentication; signed-out visitors are redirected to sign-in. Signing out returns to the dashboard. Client route guards do not replace backend authorization; anonymous access to listing data depends on the backend, which returned HTTP 401 in the local verification environment.
+Dashboard and the normalized job listing routes are publicly accessible. The sign-in, callback and registration routes are also public so users can authenticate. All other feature routes, including normalized job details, require authentication; signed-out visitors are redirected to the Keycloak sign-in page and returned to the requested route afterwards. Signing out ends the Keycloak session and returns to the application. Client route guards do not replace backend authorization; anonymous access to listing data depends on the backend, which returned HTTP 401 in the local verification environment.
 
 ## Technology stack
 
@@ -247,11 +252,32 @@ The API base URL is configured through Angular environment files:
 | ----------------- | -------------------------------------------- | ----------------------------------------- |
 | Local development | `src/environments/environment.ts`            | `http://localhost:8000/api/v1`            |
 | Staging           | `src/environments/environment.staging.ts`    | `https://staging-api.tip.example.com/api` |
-| Production        | `src/environments/environment.production.ts` | `https://api.tip.example.com/api`         |
+| Production        | `src/environments/environment.production.ts` | `https://tip-api.saniche.dev/api/v1`      |
 
-The staging and production hostnames above are the placeholders currently present in the repository. Replace them with the deployed API URLs before using those environments.
+The staging hostname above is a placeholder. Replace it with the deployed API URL before using that environment.
 
 Update the relevant environment file when pointing the client to another API instance. Do not place secrets or private credentials in frontend environment files.
+
+## Authentication configuration
+
+Each environment file has an `auth` block for Keycloak:
+
+| Setting     | Local development                          | Notes                                       |
+| ----------- | ------------------------------------------ | ------------------------------------------- |
+| `authority` | `http://localhost:8080/realms/job-process` | Realm issuer URL                            |
+| `clientId`  | `job-process-web`                          | Public client; no secret                    |
+| `scope`     | `openid profile email`                     | `email` is required to identify the user    |
+
+In production the `authority` is `https://auth.saniche.dev/realms/job-process`. The staging value is a placeholder.
+
+The Keycloak client must:
+
+- allow the Standard flow with PKCE (`S256`),
+- list `<app origin>/*` in its redirect URIs, which covers `/auth/callback`,
+- list the app origin in its post-logout redirect URIs and web origins,
+- add `job-process-api` to the access token audience.
+
+Self-service sign-up needs **User registration** enabled on the realm.
 
 ## Development commands
 

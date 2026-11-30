@@ -23,35 +23,46 @@ describe('App', () => {
     });
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes)],
+      providers: [
+        provideRouter(routes),
+        { provide: AuthStore, useValue: {
+          ensureAuthenticated: vi.fn(() => Promise.resolve(false)),
+          login: vi.fn(),
+          logout: vi.fn(),
+          isAuthenticated: signal(false),
+          authSession: signal({ token: null, sessionKey: null, user: null }),
+        } },
+      ],
     }).compileComponents();
   });
 
-  describe('App logout', () => {
-    it('clears the session and leaves the protected page', async () => {
-      const logout = vi.fn();
-      await TestBed.configureTestingModule({
-        imports: [App],
-        providers: [
-          provideRouter([]),
-          { provide: AuthStore, useValue: {
-            Refresh: vi.fn(),
-            logout,
-            isAuthenticated: signal(true),
-            authSession: signal({ user: { email: 'user@example.test' } }),
-          } },
-        ],
-      }).compileComponents();
-      const router = TestBed.inject(Router);
-      const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+  describe('App session actions', () => {
+    async function renderShell(isAuthenticated: boolean) {
+      const auth = {
+        ensureAuthenticated: vi.fn(() => Promise.resolve(isAuthenticated)),
+        login: vi.fn(),
+        logout: vi.fn(),
+        isAuthenticated: signal(isAuthenticated),
+        authSession: signal({ token: 't', sessionKey: 's', user: { email: 'user@example.test', name: null } }),
+      };
+      TestBed.overrideProvider(AuthStore, { useValue: auth });
       const fixture = TestBed.createComponent(App);
       fixture.detectChanges();
-
       const button = fixture.nativeElement.querySelector('.app-shell__session button') as HTMLButtonElement;
-      button.click();
+      return { auth, button };
+    }
 
-      expect(logout).toHaveBeenCalledOnce();
-      expect(navigate).toHaveBeenCalledWith('/dashboard');
+    it('ends the Keycloak session on logout', async () => {
+      const { auth, button } = await renderShell(true);
+      button.click();
+      expect(auth.logout).toHaveBeenCalledOnce();
+    });
+
+    it('signs in through Keycloak and returns to the current page', async () => {
+      const { auth, button } = await renderShell(false);
+      expect(button.textContent).toContain('Login');
+      button.click();
+      expect(auth.login).toHaveBeenCalledExactlyOnceWith(TestBed.inject(Router).url);
     });
   });
 

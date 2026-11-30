@@ -14,7 +14,7 @@ describe('TailoringSubmission account transitions', () => {
   });
 
   it('ignores a pending submission after the same account signs in again', () => {
-    const auth = signal({ token: 'first', user: { email: 'user@example.test' } });
+    const auth = signal({ sessionKey: 'first', user: { email: 'user@example.test' } });
     const response = new Subject<TailoringProcess>();
     const saved = vi.fn();
     vi.stubGlobal('localStorage', { setItem: saved });
@@ -31,7 +31,7 @@ describe('TailoringSubmission account transitions', () => {
       cover_letter: { enabled: false }, output_language: 'English',
     }, accepted);
 
-    auth.set({ token: 'second', user: { email: 'user@example.test' } });
+    auth.set({ sessionKey: 'second', user: { email: 'user@example.test' } });
     submission.reset();
     response.next({ id: 'process-1', result_id: 'request-1', status: 'pending' });
 
@@ -41,7 +41,7 @@ describe('TailoringSubmission account transitions', () => {
   });
 
   it('does not send a retry when verification finishes after the account changes', () => {
-    const auth = signal({ token: 'first', user: { email: 'user@example.test' } });
+    const auth = signal({ sessionKey: 'first', user: { email: 'user@example.test' } });
     const profile = new Subject<{ id: string; data: Record<string, unknown> }>();
     const createTailoring = vi.fn();
     TestBed.configureTestingModule({
@@ -62,7 +62,7 @@ describe('TailoringSubmission account transitions', () => {
       output_language: 'English', created_at: '',
     };
     submission.retryFailed(request, ['job-1'], () => true, () => {});
-    auth.set({ token: 'second', user: { email: 'other@example.test' } });
+    auth.set({ sessionKey: 'second', user: { email: 'other@example.test' } });
     profile.next({ id: 'profile-1', data: { skills: ['TypeScript'] } });
     profile.complete();
 

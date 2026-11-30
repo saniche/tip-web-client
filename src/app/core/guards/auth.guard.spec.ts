@@ -1,53 +1,48 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthStore } from '../state/auth-store';
-import { authGuard } from './auth.guard';
+import { authGuard, registerRedirectGuard } from './auth.guard';
 
 describe('authGuard', () => {
   let auth: {
-    Refresh: ReturnType<typeof vi.fn>;
-    isAuthenticated: ReturnType<typeof vi.fn>;
+    ensureAuthenticated: ReturnType<typeof vi.fn>;
+    login: ReturnType<typeof vi.fn>;
+    register: ReturnType<typeof vi.fn>;
   };
-  let router: Router;
 
   beforeEach(() => {
     auth = {
-      Refresh: vi.fn(),
-      isAuthenticated: vi.fn(() => false),
+      ensureAuthenticated: vi.fn(() => Promise.resolve(false)),
+      login: vi.fn(),
+      register: vi.fn(),
     };
-
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: AuthStore, useValue: auth },
-      ],
-    });
-    router = TestBed.inject(Router);
+    TestBed.configureTestingModule({ providers: [{ provide: AuthStore, useValue: auth }] });
   });
 
-  function runGuard(): boolean | UrlTree {
+  function runGuard() {
     return TestBed.runInInjectionContext(() =>
-      authGuard(
-        new ActivatedRouteSnapshot(),
-        { url: '/jobs/interests' } as RouterStateSnapshot,
-      ),
-    ) as boolean | UrlTree;
+      authGuard(new ActivatedRouteSnapshot(), { url: '/jobs/interests' } as RouterStateSnapshot),
+    );
   }
 
-  it('allows access after restoring a valid local session', () => {
-    auth.isAuthenticated.mockReturnValue(true);
+  it('allows access once the Keycloak session is restored', async () => {
+    auth.ensureAuthenticated.mockResolvedValue(true);
 
-    expect(runGuard()).toBe(true);
-    expect(auth.Refresh).toHaveBeenCalledOnce();
+    await expect(runGuard()).resolves.toBe(true);
+    expect(auth.login).not.toHaveBeenCalled();
   });
 
-  it('redirects unauthenticated users to login with a return URL', () => {
-    const result = runGuard();
+  it('sends signed-out users to Keycloak with the requested URL', async () => {
+    await expect(runGuard()).resolves.toBe(false);
+    expect(auth.login).toHaveBeenCalledExactlyOnceWith('/jobs/interests');
+  });
 
-    expect(result).toBeInstanceOf(UrlTree);
-    expect(router.serializeUrl(result as UrlTree)).toBe(
-      '/auth?returnUrl=%2Fjobs%2Finterests',
+  it('opens the Keycloak sign-up page for the register route', () => {
+    const result = TestBed.runInInjectionContext(() =>
+      registerRedirectGuard(new ActivatedRouteSnapshot(), {} as RouterStateSnapshot),
     );
+    expect(result).toBe(false);
+    expect(auth.register).toHaveBeenCalledOnce();
   });
 });

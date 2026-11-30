@@ -962,7 +962,7 @@ export class MatchingStore {
   private isOwnerCurrent(): boolean {
     const current = this.auth.authSession();
     return !!this.owner && !!this.token &&
-      this.owner === (current.user?.email ?? null) && this.token === current.token;
+      this.owner === (current.user?.email ?? null) && this.token === current.sessionKey;
   }
 
   private isRequestCurrent(token: string | null): boolean {
@@ -971,7 +971,7 @@ export class MatchingStore {
 
   private syncOwner(): void {
     const current = this.auth.authSession();
-    const token = current.token ?? null;
+    const token = current.sessionKey ?? null;
     const owner = token ? current.user?.email ?? null : null;
     if (owner === this.owner && token === this.token) return;
     this.ownerChanged.next();

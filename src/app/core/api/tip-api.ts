@@ -29,12 +29,6 @@ import {
   UpdateApplicationRequest,
 } from '../models/application-journal';
 import { environment } from '../../../environments/environment';
-import {
-  RegisterUserRequest,
-  LoginRequest,
-  LoginResponse,
-  RegisterTokenResponse,
-} from '../models/auth.models';
 import { ProfileSession, UserProfile } from '../models/profile.models';
 import {
   ProfileVersion,
@@ -56,14 +50,6 @@ import {
 export class TipApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.baseUrl;
-
-  login(payload: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${this.baseUrl}/auth/login`, payload);
-  }
-
-  register(payload: RegisterUserRequest): Observable<RegisterTokenResponse> {
-    return this.http.post<RegisterTokenResponse>(`${this.baseUrl}/auth/register`, payload);
-  }
 
   listNormalizedJobs(query: Partial<NormalizedJobQuery> = {}): Observable<NormalizedJobsPage> {
     let params = new HttpParams().set('page', query.page ?? 1).set('limit', query.limit ?? 20);

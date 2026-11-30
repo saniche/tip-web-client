@@ -4,7 +4,7 @@ import { navigationAreas } from './navigation.model';
 
 describe('route navigation metadata', () => {
   it('assigns every feature route to one known area and a title', () => {
-    const exceptions = ['', '**', 'auth', 'auth/register'];
+    const exceptions = ['', '**', 'auth', 'auth/callback', 'auth/register'];
     const ids = navigationAreas.map((area) => area.id);
     for (const route of routes) {
       if (exceptions.includes(route.path ?? '')) {

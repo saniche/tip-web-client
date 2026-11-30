@@ -152,7 +152,7 @@ export class TailoringStore {
   readonly session = computed(() => {
     const current = this.auth.authSession();
     return this.owner && this.token &&
-      current.user?.email === this.owner && current.token === this.token
+      current.user?.email === this.owner && current.sessionKey === this.token
       ? this.sessionState()
       : emptySession();
   });
@@ -354,7 +354,7 @@ export class TailoringStore {
 
   private syncOwner(): string | null {
     const authSession = this.auth.authSession();
-    const token = authSession.token ?? null;
+    const token = authSession.sessionKey ?? null;
     const owner = token ? authSession.user?.email ?? null : null;
     if (owner !== this.owner || token !== this.token) {
       this.owner = owner;

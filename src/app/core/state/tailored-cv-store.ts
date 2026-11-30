@@ -25,7 +25,7 @@ export class TailoredCvStore {
   private readonly submission = inject(TailoringSubmission);
   readonly sessionCoordinator = inject(TailoringSessionCoordinator);
   private owner = this.auth.authSession().user?.email ?? null;
-  private ownerToken = this.auth.authSession().token ?? null;
+  private ownerToken = this.auth.authSession().sessionKey ?? null;
   private generation = 0;
   readonly loading = signal(false);
   readonly addingJob = signal(false);
@@ -90,7 +90,7 @@ export class TailoredCvStore {
     });
     effect(() => {
       const owner = this.auth.authSession().user?.email ?? null;
-      const authToken = this.auth.authSession().token ?? null;
+      const authToken = this.auth.authSession().sessionKey ?? null;
       if (owner === this.owner && authToken === this.ownerToken) return;
       this.owner = owner;
       this.ownerToken = authToken;
@@ -170,7 +170,7 @@ export class TailoredCvStore {
     const restoredSelection = restore ? saved.selectedJobIds : undefined;
     const generation = ++this.generation;
     const owner = this.auth.authSession().user?.email ?? null;
-    const authToken = this.auth.authSession().token ?? null;
+    const authToken = this.auth.authSession().sessionKey ?? null;
     this.sessionSource.set(source);
     this.sessionSourceId.set(id);
     this.addingJob.set(false);
@@ -201,7 +201,7 @@ export class TailoredCvStore {
       source: source$,
     }).subscribe({
       next: ({ profiles, requests, source: reportSource }) => {
-        if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().token ?? null))) return;
+        if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().sessionKey ?? null))) return;
         this.profiles.set(profiles);
         this.requests.set(requests);
         let jobIds: string[];
@@ -242,7 +242,7 @@ export class TailoredCvStore {
           }),
         ))).subscribe({
           next: (jobs) => {
-            if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().token ?? null))) return;
+            if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().sessionKey ?? null))) return;
             if (['submitting', 'processing'].includes(this.sessionCoordinator.session.status() ?? '')) {
               this.loading.set(false);
               this.error.set('The current tailoring request is still running.');
@@ -293,14 +293,14 @@ export class TailoredCvStore {
     }
     const generation = this.generation;
     const owner = this.auth.authSession().user?.email ?? null;
-    const authToken = this.auth.authSession().token ?? null;
+    const authToken = this.auth.authSession().sessionKey ?? null;
     this.addingJob.set(true);
     this.failedJobId.set(null);
     this.error.set(null);
     this.warning.set(null);
     this.api.getNormalizedJob(id).subscribe({
       next: (job) => {
-        if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().token ?? null))) return;
+        if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().sessionKey ?? null))) return;
         this.addingJob.set(false);
         if (job.id !== id || job.status.toLowerCase() !== 'completed') {
           this.failedJobId.set(id);
@@ -311,7 +311,7 @@ export class TailoredCvStore {
         this.toggleJob(id, true);
       },
       error: (error: unknown) => {
-        if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().token ?? null))) return;
+        if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().sessionKey ?? null))) return;
         console.error('Unable to add tailoring job', error);
         this.addingJob.set(false);
         this.failedJobId.set(id);
@@ -322,10 +322,10 @@ export class TailoredCvStore {
 
   addJobFromDetail(job: NormalizedJobDetail): AddTailoringJobResult {
     const auth = this.auth.authSession();
-    if (!auth.token || !auth.user?.email?.trim()) return 'unauthenticated';
+    if (!auth.sessionKey || !auth.user?.email?.trim()) return 'unauthenticated';
     const id = job.id.trim();
     if (!id || job.status.trim().toLowerCase() !== 'completed') return 'invalid';
-    const facadeCurrent = auth.user.email === this.owner && auth.token === this.ownerToken;
+    const facadeCurrent = auth.user.email === this.owner && auth.sessionKey === this.ownerToken;
     if (facadeCurrent && (this.loading() || this.addingJob() || this.submitting())) return 'busy';
 
     const session = this.sessionCoordinator.session;
@@ -354,12 +354,12 @@ export class TailoredCvStore {
   refreshProfileOptions(): void {
     const generation = this.generation;
     const owner = this.auth.authSession().user?.email ?? null;
-    const authToken = this.auth.authSession().token ?? null;
+    const authToken = this.auth.authSession().sessionKey ?? null;
     this.loading.set(true);
     this.error.set(null);
     forkJoin({ profiles: this.api.listProfiles(), requests: this.api.listTailoringRequests() }).subscribe({
       next: ({ profiles, requests }) => {
-        if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().token ?? null))) return;
+        if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().sessionKey ?? null))) return;
         this.profiles.set(profiles);
         this.requests.set(requests);
         const selected = this.reportSource()
@@ -394,17 +394,17 @@ export class TailoredCvStore {
     this.profileLoading.set(true);
     const generation = this.generation;
     const owner = this.auth.authSession().user?.email ?? null;
-    const authToken = this.auth.authSession().token ?? null;
+    const authToken = this.auth.authSession().sessionKey ?? null;
     this.api.getProfileVersion(id).subscribe({
       next: (detail) => {
-        if (generation !== this.generation || this.profileId() !== id || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().token ?? null))) return;
+        if (generation !== this.generation || this.profileId() !== id || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().sessionKey ?? null))) return;
         this.profileLoading.set(false);
         this.profileReady.set(detail.id === id && hasProfileData(detail.data));
         if (!this.profileReady()) this.error.set('This profile has no usable data. Build or choose a valid profile.');
         else this.error.set(null);
       },
       error: (error: unknown) => {
-        if (generation !== this.generation || this.profileId() !== id || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().token ?? null))) return;
+        if (generation !== this.generation || this.profileId() !== id || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().sessionKey ?? null))) return;
         console.error('Unable to load tailoring profile', error);
         this.profileLoading.set(false);
         this.error.set('Unable to verify this profile. Please retry or choose another profile.');
@@ -507,7 +507,7 @@ export class TailoredCvStore {
   private failLoad(error: unknown, generation: number, owner: string | null, token: string | null): void {
     if (generation !== this.generation ||
         owner !== (this.auth.authSession().user?.email ?? null) ||
-        token !== (this.auth.authSession().token ?? null)) return;
+        token !== (this.auth.authSession().sessionKey ?? null)) return;
     console.error('Unable to load tailoring setup', error);
     this.loading.set(false);
     this.error.set('Unable to load tailoring setup. Please try again.');

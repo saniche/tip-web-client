@@ -10,8 +10,8 @@ import { TailoringSessionCoordinator } from './tailoring-session-coordinator';
 import { TailoringStore } from './tailoring-store';
 
 describe('Tailoring session coordination', () => {
-  const auth = signal<{ token: string | null; user: { email: string } | null }>({
-    token: 'token-a', user: { email: 'a@example.test' },
+  const auth = signal<{ sessionKey: string | null; user: { email: string } | null }>({
+    sessionKey: 'token-a', user: { email: 'a@example.test' },
   });
   let requests: Subject<TailoringRequest>;
   let reportResponse: Subject<MatchingReport>;
@@ -19,7 +19,7 @@ describe('Tailoring session coordination', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    auth.set({ token: 'token-a', user: { email: 'a@example.test' } });
+    auth.set({ sessionKey: 'token-a', user: { email: 'a@example.test' } });
     const records = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => records.get(key) ?? null,
@@ -128,9 +128,9 @@ describe('Tailoring session coordination', () => {
     TestBed.tick();
     coordinator.queueReport('report-1');
     await vi.advanceTimersByTimeAsync(0);
-    auth.set({ token: null, user: null });
+    auth.set({ sessionKey: null, user: null });
     TestBed.tick();
-    auth.set({ token: 'token-b', user: { email: 'a@example.test' } });
+    auth.set({ sessionKey: 'token-b', user: { email: 'a@example.test' } });
     TestBed.tick();
     requests.next(request('request-1'));
     reportResponse.next(report('report-1'));

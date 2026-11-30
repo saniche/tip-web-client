@@ -22,12 +22,12 @@ export class TailoringRequestTracker {
     this.stop();
     const generation = this.generation;
     const authSession = this.auth.authSession();
-    const token = authSession.token ?? null;
+    const token = authSession.sessionKey ?? null;
     const owner = authSession.user?.email ?? null;
 
     const isCurrent = (): boolean =>
       generation === this.generation &&
-      token === (this.auth.authSession().token ?? null) &&
+      token === (this.auth.authSession().sessionKey ?? null) &&
       owner === (this.auth.authSession().user?.email ?? null);
 
     this.detail.set(null);
