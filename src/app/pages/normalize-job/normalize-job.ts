@@ -1,7 +1,12 @@
 import { Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { SubmissionStatus } from '../../core/models/normalization';
+import { JobLabels } from '../../core/i18n/job-labels';
+import {
+  NormalizationErrorDescription,
+  SubmissionStatus,
+  describeNormalizationError,
+} from '../../core/models/normalization';
 import { NormalizationStore } from '../../core/state/normalization-store';
 
 const ACTIVE_STATUSES: readonly SubmissionStatus[] = ['submitting', 'pending', 'processing'];
@@ -14,6 +19,7 @@ const ACTIVE_STATUSES: readonly SubmissionStatus[] = ['submitting', 'pending', '
 })
 export class NormalizeJob {
   private readonly store = inject(NormalizationStore);
+  protected readonly labels = inject(JobLabels).labels;
 
   protected readonly submissions = this.store.submissions;
   protected readonly inProgressCount = this.store.inProgressCount;
@@ -39,6 +45,10 @@ export class NormalizeJob {
 
   protected dismiss(submissionId: string): void {
     this.store.dismiss(submissionId);
+  }
+
+  protected describeError(error: string | null): NormalizationErrorDescription {
+    return describeNormalizationError(error);
   }
 
   protected isActive(status: SubmissionStatus): boolean {

@@ -73,6 +73,20 @@
   background: var(--bs-tertiary-bg);
 }
 
+.normalized-job-detail__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.normalized-job-detail__chips .badge {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .normalized-job-detail__summary {
   margin-bottom: 2rem;
 }
@@ -109,16 +123,6 @@
 
 .normalized-job-detail__sections p {
   white-space: pre-wrap;
-}
-
-.normalized-job-detail__sections summary {
-  font-size: 1.1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.normalized-job-detail__sections details[open] summary {
-  margin-bottom: 0.75rem;
 }
 
 .normalized-job-detail__status,

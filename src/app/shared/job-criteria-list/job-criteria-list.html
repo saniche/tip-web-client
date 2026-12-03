@@ -1,0 +1,27 @@
+@if (criteria().length === 0) {
+  <p class="job-criteria-list__empty text-body-secondary">{{ labels.noCriteria }}</p>
+} @else {
+  <ul class="job-criteria-list">
+    @for (criterion of criteria(); track $index) {
+      <li class="job-criteria-list__item" data-testid="criterion">
+        <span class="job-criteria-list__text">{{ criterion.text }}</span>
+        @if (showMandatory() && criterion.hardConstraint) {
+          <span class="badge text-bg-danger" data-testid="criterion-mandatory">{{
+            labels.mandatory
+          }}</span>
+        }
+        @if (criterion.minYears !== null) {
+          <span class="badge text-bg-secondary" data-testid="criterion-years">{{
+            labels.minYears(criterion.minYears)
+          }}</span>
+        }
+        @if (criterion.category !== 'other') {
+          <span class="badge text-bg-light border" data-testid="criterion-category">
+            <span class="visually-hidden">{{ labels.categoryPrefix }}: </span
+            >{{ labels.categories[criterion.category] }}
+          </span>
+        }
+      </li>
+    }
+  </ul>
+}

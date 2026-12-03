@@ -19,6 +19,7 @@ import {
   ApplicationStatus,
   CreateApplicationRequest,
 } from '../../core/models/application-journal';
+import { JobLabels } from '../../core/i18n/job-labels';
 import { NormalizedJobDetail as JobDetail } from '../../core/models/normalized-job';
 import { MatchingStore } from '../../core/state/matching-store';
 import { TailoredCvStore } from '../../core/state/tailored-cv-store';
@@ -34,6 +35,7 @@ export class NormalizedJobProcessActions {
   private readonly tailoring = inject(TailoredCvStore);
   private readonly matching = inject(MatchingStore);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly labels = inject(JobLabels).labels;
 
   @ViewChild('applicationDialog') private applicationDialog?: ElementRef<HTMLDialogElement>;
 
@@ -50,8 +52,21 @@ export class NormalizedJobProcessActions {
     notes: new FormControl('', { nonNullable: true }),
   });
 
+  /** Only a successfully normalized job can be matched or tailored. */
+  protected isCompleted(): boolean {
+    return this.job().status.trim().toLowerCase() === 'completed';
+  }
+
+  protected isFailed(): boolean {
+    return this.job().status.trim().toLowerCase() === 'failed';
+  }
+
   protected addToMatchingSession(): void {
     const job = this.job();
+    if (!this.isCompleted()) {
+      toast.error(this.labels.failedJobNotice);
+      return;
+    }
     try {
       const added = this.matching.addJob({
         jobId: job.id,

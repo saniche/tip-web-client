@@ -5,17 +5,26 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { EMPTY, Subject, combineLatest, catchError, startWith, switchMap, tap } from 'rxjs';
 import { TipApi } from '../../core/api/tip-api';
+import { JobLabels } from '../../core/i18n/job-labels';
+import { formatSalary } from '../../core/utils/salary-format';
+import { JobCriteriaList } from '../../shared/job-criteria-list/job-criteria-list';
 import {
   NormalizedJobDetail as JobDetail,
   NormalizedJobHeaderUpdate,
 } from '../../core/models/normalized-job';
 import { NormalizedJobProcessActions } from './normalized-job-process-actions';
 
+interface MetadataChip {
+  key: string;
+  prefix: string;
+  value: string;
+}
+
 type DetailState =
   'loading' | 'loaded' | 'not-found' | 'error' | 'saving' | 'delete-confirmation' | 'deleting';
 
 @Component({
-  imports: [RouterLink, ReactiveFormsModule, NormalizedJobProcessActions],
+  imports: [RouterLink, ReactiveFormsModule, NormalizedJobProcessActions, JobCriteriaList],
   selector: 'app-normalized-job-detail',
   styleUrl: './normalized-job-detail.scss',
   templateUrl: './normalized-job-detail.html',
@@ -26,6 +35,8 @@ export class NormalizedJobDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly retryRequests = new Subject<void>();
+  private readonly jobLabels = inject(JobLabels);
+  protected readonly labels = this.jobLabels.labels;
 
   protected readonly state = signal<DetailState>('loading');
   protected readonly detail = signal<JobDetail | null>(null);
@@ -119,6 +130,45 @@ export class NormalizedJobDetail {
     }
 
     return JSON.stringify(value) ?? '—';
+  }
+
+  protected salaryText(job: JobDetail): string {
+    return formatSalary(job.salaryDetails, job.salary, this.jobLabels.locale, this.labels);
+  }
+
+  /** Metadata chips; values that are missing or "unspecified" are left out. */
+  protected metadataChips(job: JobDetail): MetadataChip[] {
+    const chips: MetadataChip[] = [];
+    const labels = this.labels;
+    if (job.seniority && job.seniority !== 'unspecified') {
+      chips.push({
+        key: 'seniority',
+        prefix: labels.seniorityPrefix,
+        value: labels.seniorities[job.seniority],
+      });
+    }
+    if (job.employmentType && job.employmentType !== 'unspecified') {
+      chips.push({
+        key: 'employment-type',
+        prefix: labels.employmentTypePrefix,
+        value: labels.employmentTypes[job.employmentType],
+      });
+    }
+    if (job.workMode && job.workMode !== 'unspecified') {
+      chips.push({
+        key: 'work-mode',
+        prefix: labels.workModePrefix,
+        value: labels.workModes[job.workMode],
+      });
+    }
+    if (job.postingLanguage) {
+      chips.push({
+        key: 'posting-language',
+        prefix: labels.postingLanguagePrefix,
+        value: this.languageName(job.postingLanguage),
+      });
+    }
+    return chips;
   }
 
   protected displayList(values: string[] | null): string {
@@ -309,6 +359,18 @@ export class NormalizedJobDetail {
       source: detail.source ?? '',
     });
     this.editMode.set(false);
+  }
+
+  private languageName(code: string): string {
+    try {
+      const name = new Intl.DisplayNames([this.jobLabels.locale], { type: 'language' }).of(code);
+      if (name && name.toLowerCase() !== code.toLowerCase()) {
+        return name.charAt(0).toLocaleUpperCase(this.jobLabels.locale) + name.slice(1);
+      }
+    } catch {
+      // Unknown code or no Intl.DisplayNames support: show the code itself.
+    }
+    return code.toUpperCase();
   }
 
   private nullIfBlank(value: string): string | null {

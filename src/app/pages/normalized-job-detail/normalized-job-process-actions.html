@@ -4,15 +4,22 @@
   aria-labelledby="job-process-actions"
 >
   <h2 id="job-process-actions">Process</h2>
+  @if (isFailed()) {
+    <p class="small text-body-secondary mb-2" data-testid="failed-job-notice">
+      {{ labels.failedJobNotice }}
+    </p>
+  }
   <div class="btn-group-vertical">
-    <button
-      class="btn btn-outline-primary"
-      type="button"
-      (click)="addToMatchingSession()"
-      [disabled]="busy()"
-    >
-      Add to matching session
-    </button>
+    @if (isCompleted()) {
+      <button
+        class="btn btn-outline-primary"
+        type="button"
+        (click)="addToMatchingSession()"
+        [disabled]="busy()"
+      >
+        Add to matching session
+      </button>
+    }
     @if (!isApplied()) {
       <button
         class="btn btn-outline-success"
@@ -23,7 +30,7 @@
         Application
       </button>
     }
-    @if (job().status.toLowerCase() === 'completed') {
+    @if (isCompleted()) {
       <button
         class="btn btn-outline-primary"
         type="button"

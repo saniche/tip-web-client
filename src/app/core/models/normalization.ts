@@ -86,3 +86,23 @@ function normalizeProcessingStatus(status: string): ProcessingJobStatus {
       return 'pending';
   }
 }
+
+export const NOT_A_JOB_POSTING_PREFIX = 'Not a single job posting:';
+
+export type NormalizationErrorDescription =
+  { kind: 'not-a-job-posting'; reason: string } | { kind: 'generic'; message: string | null };
+
+/** Tells a "not a single job posting" rejection apart from other normalization failures. */
+export function describeNormalizationError(
+  error: string | null | undefined,
+): NormalizationErrorDescription {
+  const message = error?.trim() || null;
+  if (message?.startsWith(NOT_A_JOB_POSTING_PREFIX)) {
+    const reason = message
+      .slice(NOT_A_JOB_POSTING_PREFIX.length)
+      .trim()
+      .replace(/[.\s]+$/, '');
+    return { kind: 'not-a-job-posting', reason };
+  }
+  return { kind: 'generic', message };
+}

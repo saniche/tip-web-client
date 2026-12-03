@@ -12,8 +12,15 @@ import {
   mapProcessingJob,
 } from '../models/normalization';
 import {
+  EMPLOYMENT_TYPES,
   NormalizedJobDetail,
   NormalizedJobHeaderUpdate,
+  SENIORITIES,
+  WORK_MODES,
+  parseCriteria,
+  parseEnumValue,
+  parseSalaryDetails,
+  parseStringList,
   NormalizedJobQuery,
   NormalizedJobsPage,
   NormalizedJobsResponse,
@@ -322,8 +329,15 @@ interface NormalizedJobDetailResponse {
   summary?: string | null;
   key_responsibilities?: string | string[] | null;
   keyResponsibilities?: string | string[] | null;
-  requirements?: string | string[] | null;
-  desirables?: string | string[] | null;
+  requirements?: string[] | null;
+  desirables?: string[] | null;
+  requirement_criteria?: unknown;
+  desirable_criteria?: unknown;
+  salary_details?: unknown;
+  posting_language?: string | null;
+  seniority?: string | null;
+  employment_type?: string | null;
+  work_mode?: string | null;
   tools_and_technologies?: string[] | null;
   technical_stack?: string[] | null;
   technicalStack?: string[] | null;
@@ -344,6 +358,9 @@ interface NormalizedJobDetailResponse {
 function mapNormalizedJobDetail(response: NormalizedJobDetailResponse): NormalizedJobDetail {
   const isInterested = response.is_interested ?? response.isInterested;
   const isTracked = response.is_tracked ?? response.isTracked;
+  const requirements = parseStringList(response.requirements);
+  const desirables = parseStringList(response.desirables);
+  const postingLanguage = response.posting_language?.trim().toLowerCase();
 
   return {
     id: response.id,
@@ -354,10 +371,17 @@ function mapNormalizedJobDetail(response: NormalizedJobDetailResponse): Normaliz
     salary: response.salary ?? null,
     source: response.source ?? null,
     postingDate: response.posting_date ?? response.postingDate ?? null,
-    summary: response.summary ?? null,
+    summary: response.summary?.trim() || null,
     keyResponsibilities: response.key_responsibilities ?? response.keyResponsibilities ?? null,
-    requirements: response.requirements ?? null,
-    desirables: response.desirables ?? null,
+    requirements,
+    desirables,
+    requirementCriteria: parseCriteria(response.requirement_criteria, requirements, true),
+    desirableCriteria: parseCriteria(response.desirable_criteria, desirables, false),
+    salaryDetails: parseSalaryDetails(response.salary_details),
+    postingLanguage: postingLanguage || null,
+    seniority: parseEnumValue(SENIORITIES, response.seniority),
+    employmentType: parseEnumValue(EMPLOYMENT_TYPES, response.employment_type),
+    workMode: parseEnumValue(WORK_MODES, response.work_mode),
     toolsAndTechnologies:
       response.tools_and_technologies ??
       response.technical_stack ??
