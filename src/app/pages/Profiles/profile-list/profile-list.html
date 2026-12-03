@@ -2,7 +2,10 @@
   <div class="card-body">
     <h1 class="h5 card-title">Profiles list</h1>
     <p class="card-text">View and manage your profiles</p>
-    <a href="/profile" class="btn btn-primary mb-3">Go to current default profile</a>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <a routerLink="/profile" class="btn btn-outline-primary">Go to current default profile</a>
+      <a routerLink="/profiles/new" class="btn btn-primary">Create profile from documents</a>
+    </div>
     @if (deleteError(); as error) {
       <p class="alert alert-danger" role="alert">{{ error }}</p>
     }

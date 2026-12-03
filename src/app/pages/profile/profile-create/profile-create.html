@@ -1,0 +1,90 @@
+<section class="profile-header">
+  <div>
+    <h1>Create profile from documents</h1>
+    <p>Upload source documents to create a profile.</p>
+  </div>
+  <a class="btn btn-outline-primary" routerLink="/profiles">View all profiles</a>
+</section>
+
+@if (error()) {
+  <section class="profile-alert profile-alert--error" role="alert">{{ error() }}</section>
+}
+@if (processingNotice()) {
+  <section class="profile-alert profile-alert--notice" role="status">{{ processingNotice() }}</section>
+}
+
+<section class="profile-card">
+  <div class="profile-card__heading">
+    <div>
+      <h2>Import source files</h2>
+      <p>Accepted formats: Markdown, DOCX, and PDF. Add files and review the list before uploading.</p>
+    </div>
+    <label class="btn btn-outline-primary">
+      Add files
+      <input class="visually-hidden" type="file" accept=".md,.docx,.pdf" multiple
+        [disabled]="isPreparingMerge() || isUploading()" (change)="onFilesSelected($event)" />
+    </label>
+  </div>
+  <label class="profile-import-language">
+    Output language for imported files
+    <select class="form-select" [value]="importLanguage()"
+      [disabled]="isPreparingMerge() || isUploading()" (change)="onImportLanguageChange($event)">
+      @for (language of importLanguages; track language) {
+        <option [value]="language">{{ language }}</option>
+      }
+    </select>
+  </label>
+  <label class="profile-merge-toggle">
+    <input type="checkbox" [checked]="mergeEnabled()"
+      [disabled]="isPreparingMerge() || isUploading()" (change)="onMergeToggle($event)" />
+    Merge selected files into one document
+  </label>
+  <p class="profile-merge-hint">Enabled by default. Files are combined locally with their filenames as section headings.</p>
+  @if (selectedFiles().length > 0) {
+    <div class="profile-files">
+      <h3 class="h6">Files to upload</h3>
+      <ul class="profile-files__list">
+        @for (file of selectedFiles(); track $index; let index = $index) {
+          <li>
+            <span>{{ file.name }}</span>
+            <button type="button" class="btn btn-outline-danger btn-sm"
+              [attr.aria-label]="'Remove ' + file.name + ' (' + (index + 1) + ')'"
+              [disabled]="isPreparingMerge() || isUploading()" (click)="removeFile(index)">
+              Remove
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  <button type="button" class="btn btn-primary profile-upload"
+    [disabled]="selectedFiles().length === 0 || isPreparingMerge() || isUploading()"
+    (click)="upload()">Upload files</button>
+  @if (isPreparingMerge()) {
+    <p class="profile-status" aria-live="polite">Preparing merged document…</p>
+  }
+  @if (uploadPreparationError()) {
+    <p class="profile-alert profile-alert--error" role="alert">{{ uploadPreparationError() }}</p>
+  }
+  @if (isUploading()) {
+    <p class="profile-status" aria-live="polite">Uploading files…</p>
+  }
+  @for (uploadError of uploadErrors(); track uploadError.fileName) {
+    <p class="profile-alert profile-alert--error" aria-live="polite">
+      {{ uploadError.fileName }}: {{ uploadError.message }}
+    </p>
+  }
+  @if (session(); as currentSession) {
+    <div class="profile-session" aria-live="polite">
+      <strong>Session status: {{ currentSession.status }}</strong>
+      <ul>
+        @for (file of currentSession.files; track file.id) {
+          <li>
+            <span>{{ file.id }} — {{ file.status }}</span>
+            @if (file.error) { <small>{{ file.error }}</small> }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>

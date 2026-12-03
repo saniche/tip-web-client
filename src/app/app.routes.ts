@@ -196,6 +196,14 @@ export const routes: Routes = [
   },
   
   {
+    path: 'profiles/new',
+    title: 'Create profile from documents',
+    data: context('profile', 'Create profile', { label: 'Profiles', path: '/profiles' }),
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./pages/profile/profile-create/profile-create').then((page) => page.ProfileCreate),
+  },
+  {
     path: 'profiles/:id/edit',
     title: 'Edit profile',
     data: context('profile', 'Edit profile', { label: 'Profile details', path: '/profiles/:id' }),

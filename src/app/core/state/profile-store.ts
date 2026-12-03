@@ -11,6 +11,7 @@ export const PROFILE_POLLING_TIMEOUT_MS = 15 * 60 * 1000;
 export class ProfileStore {
   private readonly api = inject(TipApi);
   private pollingSubscription?: { unsubscribe(): void };
+  private pollingGeneration = 0;
 
   readonly profile = signal<UserProfile | null>(null);
   readonly session = signal<ProfileSession | null>(null);
@@ -70,12 +71,18 @@ export class ProfileStore {
   }
 
   uploadFiles(files: File[], outputLanguage: string): void {
+    if (files.length === 0) {
+      this.error.set('Select at least one file to upload.');
+      return;
+    }
     this.stopPolling();
+    const pollingGeneration = this.pollingGeneration;
     this.isUploading.set(true);
     this.error.set(null);
     this.saveMessage.set(null);
     this.uploadErrors.set([]);
     this.processingNotice.set(null);
+    this.session.set(null);
 
     this.api
       .createProfileSession(outputLanguage)
@@ -105,7 +112,9 @@ export class ProfileStore {
         next: (session) => {
           this.session.set(session);
           this.isUploading.set(false);
-          this.startPolling(session.id);
+          if (pollingGeneration === this.pollingGeneration) {
+            this.startPolling(session.id);
+          }
         },
         error: (error) => {
           this.isUploading.set(false);
@@ -115,6 +124,7 @@ export class ProfileStore {
   }
 
   stopPolling(): void {
+    this.pollingGeneration++;
     this.pollingSubscription?.unsubscribe();
     this.pollingSubscription = undefined;
   }

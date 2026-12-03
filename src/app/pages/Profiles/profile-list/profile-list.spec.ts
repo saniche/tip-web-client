@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TipApi } from '../../../core/api/tip-api';
 import { ProfileVersion } from '../../../core/models/tailored-cv';
@@ -39,7 +40,7 @@ describe('ProfileList', () => {
 
     await TestBed.configureTestingModule({
       imports: [ProfileList],
-      providers: [{ provide: TipApi, useValue: api }],
+      providers: [provideRouter([]), { provide: TipApi, useValue: api }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ProfileList);
@@ -49,6 +50,10 @@ describe('ProfileList', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
+  });
+
+  it('links to document-based profile creation', () => {
+    expect(fixture.nativeElement.querySelector('a[href="/profiles/new"]')).not.toBeNull();
   });
 
   it('does not delete until the user confirms in the ng-bootstrap modal', async () => {

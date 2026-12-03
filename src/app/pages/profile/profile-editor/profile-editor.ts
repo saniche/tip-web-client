@@ -19,8 +19,7 @@ export type ProfileSectionId =
   | 'experience'
   | 'skills'
   | 'education'
-  | 'preferences'
-  | 'import';
+  | 'preferences';
 
 /** What the editor shows. */
 export interface EditableProfile {
@@ -34,7 +33,7 @@ export type ProfileDraft = EditableProfile;
 
 /**
  * Shared profile editor: one section at a time, a sticky save bar and unsaved-changes tracking.
- * Used by "My profile" (with an Import section) and by "Edit profile version".
+ * Used by "My profile" and by "Edit profile version".
  */
 @Component({
   imports: [
@@ -54,18 +53,12 @@ export class ProfileEditor {
 
   readonly profile = input<EditableProfile | null>(null);
   readonly saving = input(false);
-  /** While true, the editor does not decide where to land (an empty profile may still be loading). */
-  readonly loading = input(false);
   /** Shown in the save bar, e.g. "Profile saved successfully." */
   readonly statusMessage = input<string | null>(null);
-  /** Adds an "Import documents" section that hosts the projected `[profileImport]` content. */
-  readonly importEnabled = input(false);
-  readonly importStatus = input<string | null>(null);
   readonly save = output<ProfileDraft>();
 
   protected readonly data = signal<ProfileData>({});
   protected readonly active = signal<ProfileSectionId>('overview');
-  private userChoseSection = false;
   private readonly formDirty = signal(false);
   private readonly dataDirty = signal(false);
   protected readonly dirty = computed(() => this.formDirty() || this.dataDirty());
@@ -95,9 +88,6 @@ export class ProfileEditor {
       },
       { id: 'preferences', label: 'Preferences', count: null },
     ];
-    if (this.importEnabled()) {
-      items.push({ id: 'import', label: 'Import documents', count: null });
-    }
     return items;
   });
 
@@ -107,24 +97,9 @@ export class ProfileEditor {
       const profile = this.profile();
       untracked(() => this.applyProfile(profile));
     });
-    // First visit without a profile lands on Import; once a profile arrives we leave it.
-    effect(() => {
-      const profile = this.profile();
-      const settled = !this.loading();
-      const empty = !profile || Object.keys(profile.data).length === 0;
-      untracked(() => {
-        if (this.userChoseSection || !this.importEnabled()) return;
-        if (settled && empty) {
-          this.active.set('import');
-        } else if (!empty && this.active() === 'import') {
-          this.active.set('overview');
-        }
-      });
-    });
   }
 
   protected select(section: ProfileSectionId): void {
-    this.userChoseSection = true;
     this.active.set(section);
   }
 
