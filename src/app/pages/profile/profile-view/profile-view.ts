@@ -36,6 +36,7 @@ const KNOWN_KEYS = new Set([
   'preferred_locations',
   'languages',
   'additional_informations',
+  'tagline'
 ]);
 const LIST_KEYS = [
   'skills',
@@ -48,6 +49,7 @@ const LIST_KEYS = [
   'preferred_locations',
   'languages',
   'additional_informations',
+  'tagline'
 ];
 const NO_LEVEL = 'No level';
 
@@ -68,6 +70,7 @@ export class ProfileView {
         .map((key) => ({ key, value: text(data[key]) }))
         .filter((item) => item.value),
       years: text(data['total_years_of_experience']),
+      tagline: text(data['tagline']),
       summary: text(data['summary']),
     };
   });

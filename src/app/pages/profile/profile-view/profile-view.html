@@ -24,8 +24,11 @@
           }
         </dl>
       }
+      @if (contact().tagline) {
+        <p>{{ contact().tagline }}</p>
+      }
       @if (contact().summary) {
-        <p class="profile-view__summary">{{ contact().summary }}</p>
+        <p >{{ contact().summary }}</p>
       }
     </section>
   }
