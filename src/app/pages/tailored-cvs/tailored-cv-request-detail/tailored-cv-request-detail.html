@@ -16,8 +16,15 @@
   }
   @if (store.detail(); as request) {
     <app-tailored-cv-status [status]="request.status === 'processing' ? (store.process()?.status || request.status) : request.status" [warning]="store.trackingWarning()" [error]="request.error" />
-    <p>Profile: {{ request.profile_id }}</p>
-    <p>Jobs: {{ request.job_ids.join(', ') }}</p>
+    @if (metadataWarning()) {
+      <p class="alert alert-warning" role="status">Some profile or job details are unavailable; available information or identifiers are shown instead.</p>
+    }
+    <p>Profile: <a [routerLink]="['/profiles', request.profile_id]">{{ profileLabel() }}</a></p>
+    <p>Jobs:
+      @for (id of request.job_ids; track id; let last = $last) {
+        <a [routerLink]="['/normalized-jobs', id]">{{ jobDetails()[id]?.label || id }}</a>{{ last ? '' : ', ' }}
+      }
+    </p>
     <p>CV mode: {{ request.cv_mode }} · Cover-letter mode: {{ request.cover_letter?.enabled ? request.cover_letter.mode : 'not requested' }} · Output language: {{ request.output_language }}</p>
     @if (request.status === 'failed') {
       @if (reviewingRetry()) {
@@ -37,20 +44,28 @@
       }
     }
     @if (store.documentError(); as error) { <p class="alert alert-danger" role="alert">{{ error }}</p> }
-    @for (document of request.documents || []; track document.id) {
+    @for (group of documentGroups(); track group.key) {
       <article class="card mb-3">
         <div class="card-body">
-          <h2 class="h5">{{ document.filename || (document.kind === 'cover_letter' ? 'Cover letter document' : 'CV document') }}</h2>
-          <p>Type: {{ document.kind === 'cover_letter' ? 'Cover letter' : 'CV' }}</p>
-          <p>Targets: {{ (document.job_ids && document.job_ids.length ? document.job_ids : request.job_ids).join(', ') }}</p>
-          <p>Status: {{ document.status }}</p>
-          @if (document.error) { <p class="alert alert-danger">{{ document.error }}</p> }
-          @if (document.warning) { <p class="alert alert-warning">{{ document.warning }}</p> }
-          @if (document.status === 'completed') {
-            <a class="btn btn-outline-primary me-2" [routerLink]="['/tailored-cvs', request.id, 'documents', document.id]">
-              Preview {{ document.kind === 'cover_letter' ? 'cover letter' : 'CV' }}
-            </a>
-            <button class="btn btn-primary" type="button" (click)="store.downloadDocument(document.id, document.filename)">Download</button>
+          <p>Targets:
+            @for (id of group.jobIds; track id; let last = $last) {
+              <a [routerLink]="['/normalized-jobs', id]">{{ jobDetails()[id]?.label || id }}</a>{{ last ? '' : ', ' }}
+            }
+          </p>
+          @for (document of group.documents; track document.id) {
+            <section>
+              <h2 class="h5">{{ document.filename || (document.kind === 'cover_letter' ? 'Cover letter document' : 'CV document') }}</h2>
+              <p>Type: {{ document.kind === 'cover_letter' ? 'Cover letter' : 'CV' }}</p>
+              <p>Status: {{ document.status }}</p>
+              @if (document.error) { <p class="alert alert-danger">{{ document.error }}</p> }
+              @if (document.warning) { <p class="alert alert-warning">{{ document.warning }}</p> }
+              @if (document.status === 'completed') {
+                <a class="btn btn-outline-primary me-2" [routerLink]="['/tailored-cvs', request.id, 'documents', document.id]">
+                  Preview {{ document.kind === 'cover_letter' ? 'cover letter' : 'CV' }}
+                </a>
+                <button class="btn btn-primary" type="button" (click)="store.downloadDocument(document.id, document.filename)">Download</button>
+              }
+            </section>
           }
         </div>
       </article>
