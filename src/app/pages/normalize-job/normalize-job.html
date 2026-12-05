@@ -85,9 +85,20 @@
                 }
 
                 @if (submission.status === 'failed') {
-                  <div class="alert alert-danger mt-2 mb-0 py-2" data-testid="submission-error">
-                    {{ submission.error || 'Normalization failed.' }}
-                  </div>
+                  @let failure = describeError(submission.error);
+                  @if (failure.kind === 'not-a-job-posting') {
+                    <div
+                      class="alert alert-warning mt-2 mb-0 py-2"
+                      role="alert"
+                      data-testid="submission-rejected"
+                    >
+                      {{ labels.notAJobPosting(failure.reason) }}
+                    </div>
+                  } @else {
+                    <div class="alert alert-danger mt-2 mb-0 py-2" data-testid="submission-error">
+                      {{ failure.message || labels.normalizationFailed }}
+                    </div>
+                  }
                 }
 
                 @if (submission.status === 'completed') {

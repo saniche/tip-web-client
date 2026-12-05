@@ -14,6 +14,7 @@ const publicPaths = ['', 'dashboard', 'normalized-jobs', 'auth', 'auth/callback'
 const protectedUrls = [
   '/profile',
   '/profiles',
+  '/profiles/new',
   '/profiles/profile-1',
   '/profiles/profile-1/edit',
   '/jobs/interests',
@@ -66,6 +67,11 @@ describe('route authentication policy', () => {
         expect(route.canActivate, route.path).toContain(authGuard);
       }
     }
+  });
+
+  it('places profile creation before the profile detail route', () => {
+    expect(routes.findIndex((route) => route.path === 'profiles/new'))
+      .toBeLessThan(routes.findIndex((route) => route.path === 'profiles/:id'));
   });
 
   it('allows public pages and preserves dashboard redirects while signed out', async () => {

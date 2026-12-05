@@ -20,8 +20,15 @@ const job: JobDetail = {
   postingDate: '2026-10-13',
   summary: 'Summary',
   keyResponsibilities: 'First responsibility',
-  requirements: 'First requirement',
-  desirables: 'Preferred skill',
+  requirements: ['First requirement'],
+  desirables: ['Preferred skill'],
+  requirementCriteria: [],
+  desirableCriteria: [],
+  salaryDetails: null,
+  postingLanguage: null,
+  seniority: null,
+  employmentType: null,
+  workMode: null,
   toolsAndTechnologies: ['TypeScript'],
   additionals: ['Remote'],
   status: 'completed',
@@ -180,5 +187,22 @@ describe('NormalizedJobProcessActions', () => {
     expect(root().textContent).not.toContain('Application');
     expect(root().textContent).not.toContain('Add to tailoring');
     expect(tailoring.addJobFromDetail).not.toHaveBeenCalled();
+  });
+
+  it('does not offer matching or tailoring for a failed job and explains why', () => {
+    render({ ...job, status: 'failed' });
+
+    expect(root().textContent).not.toContain('Add to matching session');
+    expect(root().textContent).not.toContain('Add to tailoring');
+    expect(root().querySelector('[data-testid="failed-job-notice"]')?.textContent).toContain(
+      "This job failed normalization, so it can't be matched or tailored.",
+    );
+    expect(matching.addJob).not.toHaveBeenCalled();
+  });
+
+  it('shows no failure notice for a completed job', () => {
+    render();
+
+    expect(root().querySelector('[data-testid="failed-job-notice"]')).toBeNull();
   });
 });

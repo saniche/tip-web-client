@@ -35,7 +35,7 @@ The client integrates with the Talent Intelligence Platform API and provides the
 ### Candidate profile
 
 - Load and update the candidate's unified profile.
-- Upload multiple source documents in Markdown (`.md`), DOCX (`.docx`), and PDF (`.pdf`) formats.
+- Create a profile from Markdown (`.md`), DOCX (`.docx`), and PDF (`.pdf`) documents using the separate creation page, available from the current profile and profiles list. Add or remove files before explicitly uploading them.
 - Optionally merge selected files in the browser into one document before upload.
 - Track profile-session and individual file-processing statuses.
 - Display upload and processing errors.

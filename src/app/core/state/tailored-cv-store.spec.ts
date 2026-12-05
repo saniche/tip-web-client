@@ -19,8 +19,9 @@ const profile = {
 const defaultProfile = { ...profile, id: 'default-profile', output_language: 'English', is_default: true };
 const job: NormalizedJobDetail = {
   id: 'job-1', title: 'Engineer', company: null, location: null, url: null, salary: null,
-  source: null, postingDate: null, summary: null, keyResponsibilities: null, requirements: null,
-  desirables: null, toolsAndTechnologies: null, additionals: null, status: 'completed',
+  source: null, postingDate: null, summary: null, keyResponsibilities: null, requirements: [],
+  desirables: [], requirementCriteria: [], desirableCriteria: [], salaryDetails: null, postingLanguage: null,
+  seniority: null, employmentType: null, workMode: null, toolsAndTechnologies: null, additionals: null, status: 'completed',
   submitterId: null, createdAt: null, hasWriteAccess: false, isInterested: null, isApplied: null,
 };
 

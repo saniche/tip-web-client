@@ -299,8 +299,35 @@ describe('TipApi', () => {
       posting_date: '2026-10-13',
       summary: 'Summary',
       key_responsibilities: 'Responsibilities',
-      requirements: 'Requirements',
-      desirables: 'Desirables',
+      requirements: ['Registration with the CNO', '2+ years of acute care experience'],
+      desirables: ['Bilingual (English/French)'],
+      requirement_criteria: [
+        {
+          text: 'Registration with the CNO',
+          category: 'certification_licence',
+          min_years: null,
+          hard_constraint: true,
+        },
+        {
+          text: '2+ years of acute care experience',
+          category: 'experience',
+          min_years: 2,
+          hard_constraint: false,
+        },
+      ],
+      desirable_criteria: [
+        {
+          text: 'Bilingual (English/French)',
+          category: 'language',
+          min_years: null,
+          hard_constraint: false,
+        },
+      ],
+      salary_details: { min: 45, max: 52, currency: 'CAD', period: 'hour' },
+      posting_language: 'en',
+      seniority: 'intermediate',
+      employment_type: 'full_time',
+      work_mode: 'onsite',
       tools_and_technologies: ['TypeScript'],
       technical_stack: ['Legacy tool'],
       technicalStack: ['Legacy camel-case tool'],
@@ -323,8 +350,35 @@ describe('TipApi', () => {
       postingDate: '2026-10-13',
       summary: 'Summary',
       keyResponsibilities: 'Responsibilities',
-      requirements: 'Requirements',
-      desirables: 'Desirables',
+      requirements: ['Registration with the CNO', '2+ years of acute care experience'],
+      desirables: ['Bilingual (English/French)'],
+      requirementCriteria: [
+        {
+          text: 'Registration with the CNO',
+          category: 'certification_licence',
+          minYears: null,
+          hardConstraint: true,
+        },
+        {
+          text: '2+ years of acute care experience',
+          category: 'experience',
+          minYears: 2,
+          hardConstraint: false,
+        },
+      ],
+      desirableCriteria: [
+        {
+          text: 'Bilingual (English/French)',
+          category: 'language',
+          minYears: null,
+          hardConstraint: false,
+        },
+      ],
+      salaryDetails: { min: 45, max: 52, currency: 'CAD', period: 'hour' },
+      postingLanguage: 'en',
+      seniority: 'intermediate',
+      employmentType: 'full_time',
+      workMode: 'onsite',
       toolsAndTechnologies: ['TypeScript'],
       additionals: ['Remote'],
       status: 'completed',
@@ -333,6 +387,82 @@ describe('TipApi', () => {
       hasWriteAccess: true,
       isInterested: true,
       isApplied: null,
+    });
+  });
+
+  it('maps a job normalized before v2 without inventing metadata', () => {
+    let result: unknown;
+
+    service.getNormalizedJob('job-pre-v2').subscribe((detail) => {
+      result = detail;
+    });
+
+    http.expectOne(`${environment.baseUrl}/jobs/job-pre-v2`).flush({
+      id: 'job-pre-v2',
+      summary: null,
+      requirements: ['BSc Nursing', 'Patient care'],
+      desirables: [],
+      requirement_criteria: [
+        { text: 'BSc Nursing', category: 'other', min_years: null, hard_constraint: true },
+        { text: 'Patient care', category: 'other', min_years: null, hard_constraint: false },
+      ],
+      desirable_criteria: [],
+      salary_details: null,
+      posting_language: null,
+      seniority: null,
+      employment_type: null,
+      work_mode: null,
+    });
+
+    expect(result).toMatchObject({
+      summary: null,
+      requirements: ['BSc Nursing', 'Patient care'],
+      desirables: [],
+      requirementCriteria: [
+        { text: 'BSc Nursing', category: 'other', minYears: null, hardConstraint: true },
+        { text: 'Patient care', category: 'other', minYears: null, hardConstraint: false },
+      ],
+      desirableCriteria: [],
+      salaryDetails: null,
+      postingLanguage: null,
+      seniority: null,
+      employmentType: null,
+      workMode: null,
+    });
+  });
+
+  it('derives criteria from flat lists and drops unknown or invalid values', () => {
+    let result: unknown;
+
+    service.getNormalizedJob('job-partial').subscribe((detail) => {
+      result = detail;
+    });
+
+    http.expectOne(`${environment.baseUrl}/jobs/job-partial`).flush({
+      id: 'job-partial',
+      requirements: ['Valid driver licence', 42],
+      desirables: ['Forklift certificate'],
+      desirable_criteria: [
+        { text: 'Forklift certificate', category: 'mystery', min_years: 99, hard_constraint: true },
+      ],
+      salary_details: { min: null, max: null, currency: 'CAD', period: 'hour' },
+      seniority: 'grand-master',
+      employment_type: 'unspecified',
+      work_mode: 42,
+    });
+
+    expect(result).toMatchObject({
+      requirements: ['Valid driver licence'],
+      requirementCriteria: [
+        { text: 'Valid driver licence', category: 'other', minYears: null, hardConstraint: false },
+      ],
+      desirableCriteria: [
+        { text: 'Forklift certificate', category: 'other', minYears: null, hardConstraint: false },
+      ],
+      salaryDetails: null,
+      seniority: null,
+      employmentType: 'unspecified',
+      workMode: null,
     });
   });
 

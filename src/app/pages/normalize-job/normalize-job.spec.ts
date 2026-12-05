@@ -116,6 +116,43 @@ describe('NormalizeJob', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="submission-spinner"]')).toBeNull();
   });
 
+  it('explains a "not a single job posting" rejection apart from generic failures', () => {
+    storeMock.submissions.set([
+      makeSubmission({
+        status: 'failed',
+        error: 'Not a single job posting: the page lists search results for 25 jobs.',
+      }),
+    ]);
+    fixture.detectChanges();
+
+    const rejected = fixture.nativeElement.querySelector('[data-testid="submission-rejected"]');
+    expect(rejected).toBeTruthy();
+    expect(rejected.getAttribute('role')).toBe('alert');
+    expect(rejected.textContent).toContain(
+      "This page doesn't look like a single job posting: the page lists search results for 25 jobs.",
+    );
+    expect(fixture.nativeElement.querySelector('[data-testid="submission-error"]')).toBeNull();
+  });
+
+  it('keeps the generic message for other normalization failures', () => {
+    storeMock.submissions.set([
+      makeSubmission({ status: 'failed', error: 'Job normalization failed' }),
+    ]);
+    fixture.detectChanges();
+
+    const error = fixture.nativeElement.querySelector('[data-testid="submission-error"]');
+    expect(error.textContent).toContain('Job normalization failed');
+    expect(fixture.nativeElement.querySelector('[data-testid="submission-rejected"]')).toBeNull();
+  });
+
+  it('falls back to a default message when a failure has no error text', () => {
+    storeMock.submissions.set([makeSubmission({ status: 'failed', error: null })]);
+    fixture.detectChanges();
+
+    const error = fixture.nativeElement.querySelector('[data-testid="submission-error"]');
+    expect(error.textContent).toContain('Normalization failed.');
+  });
+
   it('links to the normalized job detail when a submission completes', () => {
     storeMock.submissions.set([makeSubmission({ status: 'completed', resultId: 'job-42' })]);
     fixture.detectChanges();

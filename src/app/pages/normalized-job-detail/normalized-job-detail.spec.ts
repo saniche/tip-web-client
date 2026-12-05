@@ -17,10 +17,37 @@ const detail: JobDetail = {
   salary: '$150,000',
   source: 'career-site',
   postingDate: '2026-10-13',
-  summary: 'Summary',
+  summary: 'A short summary of the role.',
   keyResponsibilities: 'First responsibility\n\nSecond responsibility',
-  requirements: 'First requirement\nSecond requirement',
-  desirables: 'Preferred skill',
+  requirements: ['Registration with the CNO', '2+ years of acute care experience'],
+  desirables: ['Bilingual (English/French)'],
+  requirementCriteria: [
+    {
+      text: 'Registration with the CNO',
+      category: 'certification_licence',
+      minYears: null,
+      hardConstraint: true,
+    },
+    {
+      text: '2+ years of acute care experience',
+      category: 'experience',
+      minYears: 2,
+      hardConstraint: false,
+    },
+  ],
+  desirableCriteria: [
+    {
+      text: 'Bilingual (English/French)',
+      category: 'language',
+      minYears: null,
+      hardConstraint: false,
+    },
+  ],
+  salaryDetails: { min: 45, max: 52, currency: 'CAD', period: 'hour' },
+  postingLanguage: 'en',
+  seniority: 'intermediate',
+  employmentType: 'full_time',
+  workMode: 'onsite',
   toolsAndTechnologies: ['TypeScript'],
   additionals: ['Remote'],
   status: 'completed',
@@ -102,59 +129,136 @@ describe('NormalizedJobDetail', () => {
     expect(root().querySelector('a[href="https://example.com/job-1"]')).toBeTruthy();
   }, 10_000);
 
-  it('starts with the summary collapsed and renders requested text sections as line-item lists', () => {
+  function article(heading: string): HTMLElement | undefined {
+    return Array.from(root().querySelectorAll<HTMLElement>('article')).find((item) =>
+      item.querySelector('h2')?.textContent?.includes(heading),
+    );
+  }
+
+  function text(selector: string, scope: ParentNode = root()): string | undefined {
+    return scope.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+  }
+
+  it('renders the summary as a visible paragraph and text sections as line-item lists', () => {
     render();
 
-    const summary = root().querySelector('details');
-    expect(summary?.open).toBe(false);
+    expect(root().querySelector('details')).toBeNull();
+    expect(text('[data-testid="job-summary"] p')).toBe('A short summary of the role.');
+    expect(root().querySelector('[data-testid="job-summary-placeholder"]')).toBeNull();
 
-    const responsibilities = Array.from(root().querySelectorAll('article')).find((article) =>
-      article.querySelector('h2')?.textContent?.includes('Key responsibilities'),
-    );
     expect(
-      Array.from(responsibilities?.querySelectorAll('li') ?? []).map((item) =>
+      Array.from(article('Key responsibilities')?.querySelectorAll('li') ?? []).map((item) =>
         item.textContent?.trim(),
       ),
     ).toEqual(['First responsibility', 'Second responsibility']);
 
-    const requirements = Array.from(root().querySelectorAll('article')).find((article) =>
-      article.querySelector('h2')?.textContent?.includes('Requirements'),
-    );
-    expect(requirements?.querySelectorAll('li')).toHaveLength(2);
-
-    const desirables = Array.from(root().querySelectorAll('article')).find((article) =>
-      article.querySelector('h2')?.textContent?.includes('Desirables'),
-    );
     expect(
-      Array.from(desirables?.querySelectorAll('li') ?? []).map((item) => item.textContent?.trim()),
-    ).toEqual(['Preferred skill']);
-
-    const additionalDetails = Array.from(root().querySelectorAll('article')).find((article) =>
-      article.querySelector('h2')?.textContent?.includes('Additional details'),
-    );
-    expect(
-      Array.from(additionalDetails?.querySelectorAll('li') ?? []).map((item) =>
+      Array.from(article('Additional details')?.querySelectorAll('li') ?? []).map((item) =>
         item.textContent?.trim(),
       ),
     ).toEqual(['Remote']);
   });
 
-  it('renders array values for responsibility, requirement, and desirable lists', () => {
+  it('renders typed requirements with mandatory, years and category badges', () => {
+    render();
+
+    const items = root().querySelectorAll(
+      '[data-testid="job-requirements"] [data-testid="criterion"]',
+    );
+    expect(items).toHaveLength(2);
+
+    expect(items[0].textContent).toContain('Registration with the CNO');
+    expect(text('[data-testid="criterion-mandatory"]', items[0])).toBe('Mandatory');
+    expect(items[0].querySelector('[data-testid="criterion-years"]')).toBeNull();
+    expect(text('[data-testid="criterion-category"]', items[0])).toBe(
+      'Category: Certification or licence',
+    );
+
+    expect(items[1].querySelector('[data-testid="criterion-mandatory"]')).toBeNull();
+    expect(text('[data-testid="criterion-years"]', items[1])).toBe('2+ years');
+    expect(text('[data-testid="criterion-category"]', items[1])).toBe('Category: Experience');
+  });
+
+  it('renders desirables without a mandatory badge', () => {
     api.getNormalizedJob.mockReturnValue(
       of({
         ...detail,
-        keyResponsibilities: ['Lead a team', 'Review designs'],
-        requirements: ['Five years experience', 'TypeScript'],
-        desirables: ['Cloud experience'],
+        desirableCriteria: [
+          { text: 'Bilingual', category: 'language', minYears: 3, hardConstraint: true },
+        ],
       }),
     );
-
     render();
 
-    expect(root().textContent).toContain('Lead a team');
-    expect(root().textContent).toContain('Review designs');
-    expect(root().textContent).toContain('Five years experience');
-    expect(root().textContent).toContain('Cloud experience');
+    const desirables = root().querySelector('[data-testid="job-desirables"]')!;
+    expect(desirables.textContent).toContain('Bilingual');
+    expect(desirables.querySelector('[data-testid="criterion-mandatory"]')).toBeNull();
+    expect(text('[data-testid="criterion-years"]', desirables)).toBe('3+ years');
+    expect(text('[data-testid="criterion-category"]', desirables)).toBe('Category: Language');
+  });
+
+  it('renders metadata chips with text labels and a formatted salary', () => {
+    render();
+
+    expect(text('[data-testid="chip-seniority"]')).toBe('Seniority: Intermediate');
+    expect(text('[data-testid="chip-employment-type"]')).toBe('Employment type: Full-time');
+    expect(text('[data-testid="chip-work-mode"]')).toBe('Work mode: On-site');
+    expect(text('[data-testid="chip-posting-language"]')).toBe('Posting language: English');
+    expect(text('[data-testid="job-salary"]')).toBe('45–52 CAD / hour');
+  });
+
+  it('hides chips whose value is unspecified', () => {
+    api.getNormalizedJob.mockReturnValue(
+      of({ ...detail, seniority: 'unspecified', workMode: 'unspecified' }),
+    );
+    render();
+
+    expect(root().querySelector('[data-testid="chip-seniority"]')).toBeNull();
+    expect(root().querySelector('[data-testid="chip-work-mode"]')).toBeNull();
+    expect(root().querySelector('[data-testid="chip-employment-type"]')).toBeTruthy();
+  });
+
+  it('shows a placeholder and the original posting link when the summary is null', () => {
+    api.getNormalizedJob.mockReturnValue(of({ ...detail, summary: null }));
+    render();
+
+    const placeholder = root().querySelector('[data-testid="job-summary-placeholder"]');
+    expect(placeholder?.textContent).toContain(
+      'No summary available - re-submit the posting to refresh it.',
+    );
+    expect(placeholder?.querySelector('a')?.getAttribute('href')).toBe('https://example.com/job-1');
+  });
+
+  it('renders a pre-v2 job without chips or empty badges', () => {
+    api.getNormalizedJob.mockReturnValue(
+      of({
+        ...detail,
+        summary: null,
+        salary: '$40 an hour',
+        requirementCriteria: [
+          { text: 'BSc Nursing', category: 'other', minYears: null, hardConstraint: true },
+          { text: 'Patient care', category: 'other', minYears: null, hardConstraint: false },
+        ],
+        desirableCriteria: [],
+        salaryDetails: null,
+        postingLanguage: null,
+        seniority: null,
+        employmentType: null,
+        workMode: null,
+      }),
+    );
+    render();
+
+    expect(root().querySelector('.normalized-job-detail__chips')).toBeNull();
+    expect(root().querySelector('[data-testid="criterion-category"]')).toBeNull();
+    expect(root().querySelector('[data-testid="criterion-years"]')).toBeNull();
+    expect(root().querySelectorAll('[data-testid="criterion-mandatory"]')).toHaveLength(1);
+    root()
+      .querySelectorAll('.badge')
+      .forEach((badge) => expect(badge.textContent?.trim()).not.toBe(''));
+    expect(text('[data-testid="job-desirables"]')).toContain('None listed.');
+    expect(text('[data-testid="job-salary"]')).toBe('$40 an hour');
+    expect(root().querySelector('[data-testid="job-summary-placeholder"]')).toBeTruthy();
   });
 
   it('does not make an email source URL clickable', () => {
@@ -168,7 +272,7 @@ describe('NormalizedJobDetail', () => {
   });
 
   it('renders numeric detail values without calling string methods on them', () => {
-    api.getNormalizedJob.mockReturnValue(of({ ...detail, salary: 150000 }));
+    api.getNormalizedJob.mockReturnValue(of({ ...detail, salary: 150000, salaryDetails: null }));
 
     render();
 

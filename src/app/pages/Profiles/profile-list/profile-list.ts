@@ -1,11 +1,12 @@
 import { Component, inject, OnInit, signal, TemplateRef } from '@angular/core';
 import { finalize } from 'rxjs';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { RouterLink } from '@angular/router';
 import { TipApi } from '../../../core/api/tip-api';
 import { ProfileVersion } from '../../../core/models/tailored-cv';
 
 @Component({
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-profile-list',
   styleUrl: './profile-list.scss',
   templateUrl: './profile-list.html',

@@ -25,8 +25,9 @@ describe('contextual tailoring links', () => {
   it('links from job details to the shared tailoring session', () => {
     const job = {
       id: 'job-1', url: null, title: 'Engineer', company: null, location: null, salary: null,
-      source: null, postingDate: null, summary: null, keyResponsibilities: null, requirements: null,
-      desirables: null, toolsAndTechnologies: null, additionals: null, status: 'completed',
+      source: null, postingDate: null, summary: null, keyResponsibilities: null, requirements: [],
+      desirables: [], requirementCriteria: [], desirableCriteria: [], salaryDetails: null, postingLanguage: null,
+      seniority: null, employmentType: null, workMode: null, toolsAndTechnologies: null, additionals: null, status: 'completed',
       submitterId: null, createdAt: null, hasWriteAccess: false, isInterested: false, isApplied: false,
     };
     TestBed.configureTestingModule({ imports: [NormalizedJobDetail], providers: [signedOutAuth,

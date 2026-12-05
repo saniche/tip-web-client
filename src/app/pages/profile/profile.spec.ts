@@ -58,89 +58,6 @@ describe('Profile', () => {
     fixture.detectChanges();
   }
 
-  it('enables merging by default and uploads one merged Markdown file', async () => {
-    await createFixture();
-    const language: HTMLSelectElement = fixture.nativeElement.querySelector('.profile-import-language select');
-    expect(language.value).toBe('English');
-    expect(Array.from(language.options, (option) => option.value)).toEqual([
-      'English', 'French', 'Spanish', 'Mandarin Chinese', 'Hindi', 'Arabic',
-      'Portuguese', 'Bengali', 'Russian', 'Japanese', 'German',
-    ]);
-    const mergeToggle: HTMLInputElement = fixture.nativeElement.querySelector(
-      '.profile-merge-toggle input',
-    );
-    expect(mergeToggle.checked).toBe(true);
-
-    const markdown = new File(['placeholder'], 'resume.md');
-    Object.defineProperty(markdown, 'text', { value: () => Promise.resolve('Resume content') });
-    selectFiles([markdown]);
-
-    await vi.waitFor(() => expect(store.uploadFiles).toHaveBeenCalledOnce());
-    expect(store.uploadFiles).toHaveBeenCalledOnce();
-    const uploadFiles = store.uploadFiles.mock.calls[0][0] as File[];
-    expect(store.uploadFiles.mock.calls[0][1]).toBe('English');
-    expect(uploadFiles).toHaveLength(1);
-    expect(uploadFiles[0].name).toBe('merged-profile.md');
-    expect(await uploadFiles[0].text()).toContain('## resume.md\n\nResume content');
-  });
-
-  it('uploads originals separately when merge is disabled', async () => {
-    await createFixture();
-    selectLanguage('French');
-    const mergeToggle: HTMLInputElement = fixture.nativeElement.querySelector(
-      '.profile-merge-toggle input',
-    );
-    mergeToggle.checked = false;
-    mergeToggle.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-
-    const files = [new File(['one'], 'one.md'), new File(['two'], 'two.pdf')];
-    selectFiles(files);
-
-    expect(store.uploadFiles).toHaveBeenCalledOnce();
-    expect(store.uploadFiles).toHaveBeenCalledWith(files, 'French');
-  });
-
-  it('captures the language before asynchronous merge and disables the selector while preparing', async () => {
-    await createFixture();
-    selectLanguage('French');
-    let resolveText!: (value: string) => void;
-    const text = new Promise<string>((resolve) => { resolveText = resolve; });
-    const markdown = new File(['placeholder'], 'resume.md');
-    Object.defineProperty(markdown, 'text', { value: () => text });
-    selectFiles([markdown]);
-
-    const language: HTMLSelectElement = fixture.nativeElement.querySelector('.profile-import-language select');
-    expect(language.disabled).toBe(true);
-    selectLanguage('Spanish');
-    resolveText('Resume content');
-    await vi.waitFor(() => expect(store.uploadFiles).toHaveBeenCalledOnce());
-    expect(store.uploadFiles.mock.calls[0][1]).toBe('French');
-  });
-
-  it('disables the import language selector during upload', async () => {
-    await createFixture();
-    store.isUploading.set(true);
-    fixture.detectChanges();
-    const language = fixture.nativeElement.querySelector('.profile-import-language select') as HTMLSelectElement;
-    expect(language.disabled).toBe(true);
-  });
-
-  it('does not upload any file when merged extraction fails', async () => {
-    await createFixture();
-    const markdown = new File(['placeholder'], 'empty.md');
-    Object.defineProperty(markdown, 'text', { value: () => Promise.resolve('   ') });
-    selectFiles([markdown]);
-
-    await vi.waitFor(() =>
-      expect(fixture.nativeElement.textContent).toContain('No readable text was found in "empty.md"'),
-    );
-    fixture.detectChanges();
-    expect(store.uploadFiles).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('No readable text was found in "empty.md"');
-    expect(fixture.nativeElement.textContent).toContain('Disable merge mode');
-  });
-
   it('merges edited sections into the master profile and preserves other data when saving', async () => {
     store.profile.set({
       id: 'profile-id',
@@ -157,7 +74,6 @@ describe('Profile', () => {
       },
     });
     await createFixture();
-    selectLanguage('French');
     const labelInput = fixture.nativeElement.querySelector(
       'input[formControlName="label"]',
     ) as HTMLInputElement;
@@ -218,22 +134,13 @@ describe('Profile', () => {
     expect(navButton('Overview').getAttribute('aria-current')).toBeNull();
   });
 
-  it('opens on Import when there is no profile yet and leaves it once a profile arrives', async () => {
+  it('opens on Overview without upload controls and links to profile creation', async () => {
     await createFixture();
     const root = fixture.nativeElement as HTMLElement;
-    const active = () => root.querySelector('.profile-editor__nav-item.is-active')!.textContent!.trim();
-    expect(active()).toContain('Import documents');
-    expect(root.querySelector<HTMLElement>('.profile-editor__import')!.hidden).toBe(false);
-
-    store.profile.set({
-      id: 'profile-id',
-      user_id: 'user-id',
-      label: 'Ada profile',
-      output_language: 'English',
-      data: { name: 'Ada' },
-    });
-    fixture.detectChanges();
-    expect(active()).toContain('Overview');
+    expect(root.querySelector('.profile-editor__nav-item.is-active')!.textContent).toContain('Overview');
+    expect(root.querySelector('input[type="file"]')).toBeNull();
+    expect(root.textContent).not.toContain('Import documents');
+    expect(root.querySelector<HTMLAnchorElement>('a[href="/profiles/new"]')).not.toBeNull();
   });
 
   it('saves edits to core competences and additional informations lists', async () => {
@@ -334,17 +241,4 @@ describe('Profile', () => {
     });
   });
 
-  function selectFiles(files: File[]): void {
-    const fileInput: HTMLInputElement = fixture.nativeElement.querySelector('input[type="file"]');
-    Object.defineProperty(fileInput, 'files', { configurable: true, value: files });
-    fileInput.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-  }
-
-  function selectLanguage(value: string): void {
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('.profile-import-language select');
-    select.value = value;
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-  }
 });

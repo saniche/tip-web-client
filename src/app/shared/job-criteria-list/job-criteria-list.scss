@@ -1,0 +1,20 @@
+.job-criteria-list {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0;
+}
+
+.job-criteria-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.job-criteria-list__text {
+  margin-right: 0.15rem;
+}
+
+.job-criteria-list__empty {
+  margin-bottom: 0;
+}

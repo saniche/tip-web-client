@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { TipApi } from '../api/tip-api';
+import { describeNormalizationError } from '../models/normalization';
 import { NormalizationStore } from './normalization-store';
 import { AuthStore } from './auth-store';
 
@@ -136,6 +137,42 @@ describe('NormalizationStore', () => {
     expect(submission.status).toBe('failed');
     expect(submission.error).toBe('Unable to parse content');
     expect(store.inProgressCount()).toBe(0);
+
+    const callsAtFailure = api.getProcessingJob.mock.calls.length;
+    vi.advanceTimersByTime(10000);
+    expect(api.getProcessingJob.mock.calls.length).toBe(callsAtFailure);
+  });
+
+  it('keeps the "not a single job posting" reason and stops polling', () => {
+    api.normalizeJob.mockReturnValue(
+      of({
+        id: 'job-1',
+        status: 'pending',
+        processingJobId: 'proc-1',
+        title: null,
+        url: null,
+        createdAt: null,
+      }),
+    );
+    api.getProcessingJob.mockReturnValue(
+      of({
+        id: 'proc-1',
+        status: 'failed',
+        resultId: null,
+        error: 'Not a single job posting: search results page',
+      }),
+    );
+
+    store.submit('https://example.com/search?q=nurse', 'content');
+    vi.advanceTimersByTime(0);
+
+    const submission = store.submissions()[0];
+    expect(submission.status).toBe('failed');
+    expect(submission.error).toBe('Not a single job posting: search results page');
+    expect(describeNormalizationError(submission.error)).toEqual({
+      kind: 'not-a-job-posting',
+      reason: 'search results page',
+    });
 
     const callsAtFailure = api.getProcessingJob.mock.calls.length;
     vi.advanceTimersByTime(10000);

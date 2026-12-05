@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { TipApi } from '../api/tip-api';
 import { ProfileSession, UserProfile } from '../models/profile.models';
 import { PROFILE_POLLING_TIMEOUT_MS, ProfileStore } from './profile-store';
@@ -104,6 +104,15 @@ describe('ProfileStore', () => {
     expect(api.uploadProfileFile).toHaveBeenNthCalledWith(2, 'session-1', files[1]);
   });
 
+  it('does not create a processing session for an empty file list', () => {
+    store.uploadFiles([], 'English');
+
+    expect(api.createProfileSession).not.toHaveBeenCalled();
+    expect(api.uploadProfileFile).not.toHaveBeenCalled();
+    expect(store.isUploading()).toBe(false);
+    expect(store.error()).toBe('Select at least one file to upload.');
+  });
+
   it('reports a session creation failure without uploading files', () => {
     api.createProfileSession.mockReturnValue(throwError(() => new Error('Unsupported language')));
 
@@ -112,6 +121,22 @@ describe('ProfileStore', () => {
     expect(api.uploadProfileFile).not.toHaveBeenCalled();
     expect(store.error()).toBe('Unsupported language');
     expect(store.isUploading()).toBe(false);
+  });
+
+  it('does not restart polling when an upload completes after leaving the page', async () => {
+    const upload = new Subject<unknown>();
+    api.uploadProfileFile.mockReturnValue(upload);
+    api.getProfileSession.mockReturnValue(of(makeSession([{ id: '1', status: 'processing' }])));
+
+    store.uploadFiles([new File(['resume'], 'resume.md')], 'English');
+    store.stopPolling();
+    upload.next({});
+    upload.complete();
+
+    expect(store.isUploading()).toBe(false);
+    expect(api.getProfileSession).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(api.getProfileSession).toHaveBeenCalledOnce();
   });
 });
 
