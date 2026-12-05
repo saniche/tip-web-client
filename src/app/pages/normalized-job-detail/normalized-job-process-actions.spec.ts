@@ -140,7 +140,7 @@ describe('NormalizedJobProcessActions', () => {
       recruiterInfo: { name: null, email: null, phone: null },
       contactDate: null,
       followUpDate: null,
-      workAuthorizationDiscussed: null,
+      workAuthorizationDiscussed: false,
       notes: 'Sent a portfolio',
     });
     expect(api.updateApplicationStatus).toHaveBeenCalledWith('application-1', 'Interview');
