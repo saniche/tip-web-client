@@ -50,7 +50,7 @@ export class ProfileCreate {
     this.uploadPreparationError.set(null);
   }
 
-  protected upload(): void {
+  protected upload(): Promise<void> | void {
     const files = this.selectedFiles();
     if (files.length === 0 || this.isPreparingMerge() || this.isUploading()) {
       return;
@@ -60,7 +60,7 @@ export class ProfileCreate {
 
     if (this.mergeEnabled()) {
       this.isPreparingMerge.set(true);
-      void mergeProfileFiles(files)
+      return mergeProfileFiles(files)
         .then((mergedFile) => {
           if (!this.destroyRef.destroyed) {
             this.profileStore.uploadFiles([mergedFile], outputLanguage);
