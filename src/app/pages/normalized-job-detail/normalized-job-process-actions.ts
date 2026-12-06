@@ -176,7 +176,7 @@ export class NormalizedJobProcessActions {
       recruiterInfo: { name: null, email: null, phone: null },
       contactDate: null,
       followUpDate: null,
-      workAuthorizationDiscussed: null,
+      workAuthorizationDiscussed: false,
       notes: notes.trim() || null,
     };
 

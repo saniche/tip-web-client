@@ -72,12 +72,15 @@ describe('contextual tailoring links', () => {
     };
     TestBed.configureTestingModule({ imports: [TailoredCvRequestDetail], providers: [signedOutAuth,
       provideRouter([]), { provide: ActivatedRoute, useValue: route('request-1') },
-      { provide: TailoredCvStore, useValue: store }, { provide: TipApi, useValue: {} },
+      { provide: TailoredCvStore, useValue: store }, { provide: TipApi, useValue: {
+        getProfileVersion: () => of({ id: 'p1', label: 'Profile', output_language: 'English' }),
+        getNormalizedJob: () => of({ id: 'job-1', company: 'Company', title: 'Engineer' }),
+      } },
     ] });
     const fixture = TestBed.createComponent(TailoredCvRequestDetail);
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
-    const links = Array.from(page.querySelectorAll<HTMLAnchorElement>('article a')).map((link) => link.getAttribute('href'));
+    const links = Array.from(page.querySelectorAll<HTMLAnchorElement>('article a.btn-outline-primary')).map((link) => link.getAttribute('href'));
     expect(links).toEqual(['/tailored-cvs/request-1/documents/cv-1', '/tailored-cvs/request-1/documents/letter-1']);
     const buttons = page.querySelectorAll<HTMLButtonElement>('article button');
     buttons[0].click();
