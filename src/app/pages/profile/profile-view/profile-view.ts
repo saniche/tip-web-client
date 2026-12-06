@@ -49,7 +49,6 @@ const LIST_KEYS = [
   'preferred_locations',
   'languages',
   'additional_informations',
-  'tagline'
 ];
 const NO_LEVEL = 'No level';
 
