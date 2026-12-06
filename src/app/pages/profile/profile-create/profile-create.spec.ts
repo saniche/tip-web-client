@@ -178,11 +178,17 @@ describe('ProfileCreate', () => {
       value: () => new Promise<string>((resolve) => { resolveText = resolve; }),
     });
     selectFiles([markdown]);
-    upload();
-    fixture.destroy();
-    resolveText('Resume content');
-    await vi.waitFor(() => expect(store.stopPolling).toHaveBeenCalledOnce());
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(store.uploadFiles).not.toHaveBeenCalled();
+    vi.useFakeTimers();
+    try {
+      const preparation = fixture.componentInstance['upload']();
+      expect(preparation).toBeInstanceOf(Promise);
+      fixture.destroy();
+      expect(store.stopPolling).toHaveBeenCalledOnce();
+      resolveText('Resume content');
+      await preparation;
+      expect(store.uploadFiles).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
