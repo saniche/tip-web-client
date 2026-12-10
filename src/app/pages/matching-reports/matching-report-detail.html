@@ -56,12 +56,28 @@
           <article class="matching-report-detail__result card mb-3" data-testid="matching-result">
             <div class="card-body">
               <h3 class="h5">
-                {{ displayValue(item.title ?? item.result.jobId) }}
-                @if (item.company) {
-                  <span>· {{ item.company }}</span>
+                @if (item.result.jobId) {
+                  <a [routerLink]="['/normalized-jobs', item.result.jobId]">
+                    {{ displayValue(item.title ?? item.result.jobId) }}
+                    @if (item.company) {
+                      <span>· {{ item.company }}</span>
+                    }
+                  </a>
+                } @else {
+                  {{ displayValue(item.title) }}
+                  @if (item.company) {
+                    <span>· {{ item.company }}</span>
+                  }
                 }
               </h3>
-              <p>Job ID: {{ displayValue(item.result.jobId) }}</p>
+              <p>
+                Job ID:
+                @if (item.result.jobId) {
+                  <a [routerLink]="['/normalized-jobs', item.result.jobId]">{{ item.result.jobId }}</a>
+                } @else {
+                  {{ displayValue(item.result.jobId) }}
+                }
+              </p>
               @if (item.jobDetailsUnavailable) {
                 <p class="text-warning">Job details unavailable; showing the job identifier.</p>
               }
@@ -79,7 +95,13 @@
               @if (item.result.eligible === null) {
                 <p>System eligibility: Not provided</p>
               } @else {
-                <p>System eligibility: {{ item.result.eligible ? 'Eligible' : 'Not eligible' }}</p>
+                <p>
+                  System eligibility:
+                  <strong
+                    [class.text-success]="item.result.eligible"
+                    [class.text-danger]="!item.result.eligible"
+                  >{{ item.result.eligible ? 'Eligible' : 'Not eligible' }}</strong>
+                </p>
               }
               @if (item.result.scoringStatus) {
                 <p>Scoring status: {{ item.result.scoringStatus }}</p>
@@ -95,7 +117,13 @@
                       <ul>
                         @for (criterion of explanationView.value.requirements; track $index) {
                           <li>
-                            <strong>{{ criterion.criterion }} — {{ criterion.judgment }}</strong>
+                            <strong
+                              [class.text-success]="criterion.judgment === 'Yes'"
+                              [class.text-danger]="criterion.judgment === 'No'"
+                            >
+                              {{ criterion.criterion }} —
+                              {{ criterion.judgment }}
+                            </strong>
                             <span>{{ criterion.evidence }}</span>
                           </li>
                         }
@@ -108,7 +136,13 @@
                       <ul>
                         @for (criterion of explanationView.value.desirables; track $index) {
                           <li>
-                            <strong>{{ criterion.criterion }} — {{ criterion.judgment }}</strong>
+                            <strong
+                              [class.text-success]="criterion.judgment === 'Yes'"
+                              [class.text-danger]="criterion.judgment === 'No'"
+                            >
+                              {{ criterion.criterion }} —
+                              {{ criterion.judgment }}
+                            </strong>
                             <span>{{ criterion.evidence }}</span>
                           </li>
                         }

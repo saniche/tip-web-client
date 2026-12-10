@@ -91,13 +91,12 @@
     <div class="mb-3">
       <label class="form-label" for="tailoring-profile">Profile version</label>
       <select class="form-select" id="tailoring-profile" [ngModel]="store.profileId()"
-        (ngModelChange)="store.selectProfile($event)" [disabled]="store.sessionSource() === 'report' || store.submitting()">
+        (ngModelChange)="store.selectProfile($event)" [disabled]="store.submitting()">
         <option value="">Select a profile</option>
         @for (profile of store.profiles(); track profile.id) {
           <option [value]="profile.id">{{ profile.label || profile.id }}{{ profile.is_default ? ' (default)' : '' }} — {{ profile.output_language }} — {{ profile.created_at }}</option>
         }
       </select>
-      @if (store.sessionSource() === 'report') { <p>This report's profile is required and cannot be changed.</p> }
       @if (store.profileLoading()) { <p role="status">Verifying profile…</p> }
     </div>
     <div class="mb-3">
@@ -127,7 +126,16 @@
     </div>
     <div class="mb-3">
       <label class="form-label" for="tailoring-language">Output language</label>
-      <input class="form-control" id="tailoring-language" [ngModel]="store.language()" (ngModelChange)="store.language.set($event)" [disabled]="store.submitting()" />
+      <select class="form-select" id="tailoring-language" [ngModel]="store.language()"
+        (ngModelChange)="store.language.set($event)" [disabled]="store.submitting()">
+        <option value="">Select a language</option>
+        @if (store.language() && !outputLanguages.includes(store.language())) {
+          <option [value]="store.language()">{{ store.language() }}</option>
+        }
+        @for (language of outputLanguages; track language) {
+          <option [value]="language">{{ language }}</option>
+        }
+      </select>
     </div>
     @if (store.activeRequest(); as active) {
       <p class="alert alert-info">A request for these jobs and this profile is already processing.

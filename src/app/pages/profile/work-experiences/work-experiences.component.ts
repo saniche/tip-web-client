@@ -48,12 +48,21 @@ export class WorkExperiencesComponent {
     return `${start || '?'} to ${end || 'present'}`;
   }
 
+  protected monthInputValue(value: string | null | undefined): string {
+    return normalizedMonthValue(value) ?? '';
+  }
+
   protected updateText(
     index: number,
-    field: 'Company' | 'Title' | 'StartDate' | 'EndDate' | 'Summary' | 'RealisationDescription',
+    field: 'Company' | 'Title' | 'Summary' | 'RealisationDescription',
     event: Event,
   ): void {
     this.updateExperience(index, { [field]: textValue(event) });
+  }
+
+  protected updateMonth(index: number, field: 'StartDate' | 'EndDate', event: Event): void {
+    const value = textValue(event);
+    this.updateExperience(index, { [field]: value ? `${value}-01` : null });
   }
 
   protected updateRealisationDescription(index: number, descriptions: string[]): void {
@@ -78,7 +87,27 @@ export class WorkExperiencesComponent {
 
 function monthOf(value: string | null | undefined): string {
   const text = value?.trim() ?? '';
-  return /^\d{4}-\d{2}/.test(text) ? text.slice(0, 7) : text;
+  return normalizedMonthValue(text) ?? text;
+}
+
+function normalizedMonthValue(value: string | null | undefined): string | null {
+  const text = value?.trim() ?? '';
+  if (!text || /^\d{4}$/.test(text)) {
+    return null;
+  }
+  const isoMatch = /^(\d{4})-(\d{1,2})/.exec(text);
+  if (isoMatch) {
+    const month = Number(isoMatch[2]);
+    if (month >= 1 && month <= 12) {
+      return `${isoMatch[1]}-${String(month).padStart(2, '0')}`;
+    }
+    return null;
+  }
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 function textValue(event: Event): string | null {

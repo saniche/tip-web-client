@@ -23,7 +23,11 @@
                 track result.id ?? result.jobId ?? $index
               ) {
                 <li>
-                  Job {{ result.jobId ?? 'identifier unavailable' }}:
+                  @if (result.jobId) {
+                    <a [routerLink]="['/normalized-jobs', result.jobId]">Job {{ result.jobId }}</a>
+                  } @else {
+                    Job identifier unavailable
+                  }:
                   {{ result.score === null ? 'Not scored' : result.score }}
                   @if (result.scoringStatus) {
                     · scoring status {{ result.scoringStatus }}

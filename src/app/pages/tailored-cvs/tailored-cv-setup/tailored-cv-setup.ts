@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
+import { PROFILE_OUTPUT_LANGUAGES } from '../../../core/models/profile.models';
 import { TailoredCvStore } from '../../../core/state/tailored-cv-store';
 import { TailoredCvConfirmation } from '../tailored-cv-confirmation/tailored-cv-confirmation';
 
@@ -19,6 +20,7 @@ interface SessionLaunch {
 })
 export class TailoredCvSetup {
   protected readonly store = inject(TailoredCvStore);
+  protected readonly outputLanguages = PROFILE_OUTPUT_LANGUAGES;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly pendingLaunch = signal<SessionLaunch | null>(null);

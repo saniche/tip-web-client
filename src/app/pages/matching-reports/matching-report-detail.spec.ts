@@ -113,6 +113,21 @@ describe('MatchingReportDetailPage', () => {
     expect(resultCards[1].textContent).toContain('Senior Engineer');
     expect(resultCards[1].textContent).toContain('Not scored');
     expect(resultCards[1].textContent).toContain('System eligibility: Eligible');
+    expect(resultCards[1].querySelector('h3 a[href="/normalized-jobs/job-1"]')?.textContent)
+      .toContain('Senior Engineer');
+    expect(resultCards[1].querySelector('p a[href="/normalized-jobs/job-1"]')?.textContent)
+      .toContain('job-1');
+    expect(resultCards[1].querySelector('.text-success')?.textContent).toBe('Eligible');
+    expect(resultCards[0].querySelector('.text-danger')?.textContent).toBe('Not eligible');
+    const explanation = resultCards[1].querySelector('.matching-report-detail__explanation');
+    expect(explanation?.querySelector('strong.text-success')?.textContent).toContain('Experience');
+    expect(explanation?.querySelector('strong.text-success')?.textContent).toContain('Yes');
+    expect(explanation?.querySelector('strong.text-danger')?.textContent).toContain('Cloud');
+    expect(explanation?.querySelector('strong.text-danger')?.textContent).toContain('No');
+    const evidence = explanation?.querySelector('li span');
+    expect(evidence?.textContent).toBe('Eight years');
+    expect(evidence?.classList.contains('text-success')).toBe(false);
+    expect(evidence?.classList.contains('text-danger')).toBe(false);
     expect(resultCards[1].textContent).toContain('Experience');
     expect(resultCards[1].textContent).toContain('Eight years');
     expect(resultCards[1].textContent).toContain('Qualitative only');
