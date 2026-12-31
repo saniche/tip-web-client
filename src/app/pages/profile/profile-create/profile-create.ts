@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProfileStore } from '../../../core/state/profile-store';
 import { mergeProfileFiles } from '../../../core/utils/profile-file-merge';
+import { PROFILE_OUTPUT_LANGUAGES } from '../../../core/models/profile.models';
 
 @Component({
   imports: [RouterLink],
@@ -23,10 +24,7 @@ export class ProfileCreate {
   protected readonly isPreparingMerge = signal(false);
   protected readonly uploadPreparationError = signal<string | null>(null);
   protected readonly importLanguage = signal('English');
-  protected readonly importLanguages = [
-    'English', 'French', 'Spanish', 'Mandarin Chinese', 'Hindi', 'Arabic',
-    'Portuguese', 'Bengali', 'Russian', 'Japanese', 'German',
-  ];
+  protected readonly importLanguages = PROFILE_OUTPUT_LANGUAGES;
 
   constructor() {
     this.destroyRef.onDestroy(() => this.profileStore.stopPolling());

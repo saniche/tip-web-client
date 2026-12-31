@@ -187,6 +187,56 @@ describe('profile section editors', () => {
     expect(emitted.at(-1)).toEqual([]);
   });
 
+  it('edits work experience dates by month and persists the first day of that month', async () => {
+    const fixture = await createFixture(WorkExperiencesComponent);
+    const emitted: unknown[][] = [];
+    fixture.componentInstance.workExperiencesChange.subscribe((value) => emitted.push(value));
+    fixture.componentRef.setInput('workExperiences', [
+      { Company: 'Acme', StartDate: '2020-01-15', EndDate: '2022-06-30' },
+    ]);
+    fixture.detectChanges();
+
+    const inputs = fixture.nativeElement.querySelectorAll(
+      'input[type="month"]',
+    ) as NodeListOf<HTMLInputElement>;
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0].value).toBe('2020-01');
+    expect(inputs[1].value).toBe('2022-06');
+
+    inputs[0].value = '2021-08';
+    inputs[0].dispatchEvent(new Event('input'));
+    expect(emitted.at(-1)).toEqual([
+      { Company: 'Acme', StartDate: '2021-08-01', EndDate: '2022-06-30' },
+    ]);
+
+    fixture.componentRef.setInput('workExperiences', emitted.at(-1));
+    fixture.detectChanges();
+    const updatedEndDate = fixture.nativeElement.querySelectorAll(
+      'input[type="month"]',
+    )[1] as HTMLInputElement;
+    updatedEndDate.value = '';
+    updatedEndDate.dispatchEvent(new Event('input'));
+    expect(emitted.at(-1)).toEqual([
+      { Company: 'Acme', StartDate: '2021-08-01', EndDate: null },
+    ]);
+  });
+
+  it('shows localized existing work dates in month/year inputs', async () => {
+    const fixture = await createFixture(WorkExperiencesComponent);
+    fixture.componentRef.setInput('workExperiences', [
+      { Company: 'Acme', StartDate: 'Aug 2020', EndDate: 'September 2022' },
+    ]);
+    fixture.detectChanges();
+
+    const inputs = fixture.nativeElement.querySelectorAll(
+      'input[type="month"]',
+    ) as NodeListOf<HTMLInputElement>;
+    expect(inputs[0].value).toBe('2020-08');
+    expect(inputs[1].value).toBe('2022-09');
+    expect(fixture.nativeElement.querySelector('.editor-item__meta')?.textContent)
+      .toContain('2020-08 to 2022-09');
+  });
+
   it('summarises experiences as collapsed rows and opens one at a time', async () => {
     const fixture = await createFixture(WorkExperiencesComponent);
     const root = fixture.nativeElement as HTMLElement;

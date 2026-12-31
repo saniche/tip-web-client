@@ -77,14 +77,15 @@ describe('TailoredCvStore', () => {
     vi.unstubAllGlobals();
   });
 
-  it('pins the report profile from the report list and submits only distinct report jobs', () => {
+  it('prefers the report profile but allows another profile and submits distinct report jobs', () => {
     const response = new Subject<TailoringProcess>();
     api.createTailoring.mockReturnValue(response);
     store.loadSetup('report', 'report-1');
     expect(store.profileId()).toBe('report-profile');
     expect(store.language()).toBe('French');
     store.selectProfile('default-profile');
-    expect(store.profileId()).toBe('report-profile');
+    expect(store.profileId()).toBe('default-profile');
+    expect(store.language()).toBe('English');
     store.toggleJob('job-1', true);
     store.toggleJob('outside-report', true);
     store.mode.set('general');
@@ -93,7 +94,7 @@ describe('TailoredCvStore', () => {
     store.submit();
     expect(api.createTailoring).toHaveBeenCalledTimes(1);
     expect(api.createTailoring).toHaveBeenCalledWith({
-      job_ids: ['job-1'], profile_id: 'report-profile', cv_mode: 'general',
+      job_ids: ['job-1'], profile_id: 'default-profile', cv_mode: 'general',
       cover_letter: { enabled: false }, output_language: 'Spanish',
     });
     response.next({ id: 'process', result_id: 'request', status: 'pending' });
@@ -144,14 +145,20 @@ describe('TailoredCvStore', () => {
       expect(store.sessionCoordinator.session.status()).toBe('open');
   });
 
-  it('blocks report tailoring when its profile is unavailable', () => {
+  it('falls back to an available profile when a report profile is unavailable', () => {
     api.listProfiles.mockReturnValue(of([defaultProfile]));
+    api.createTailoring.mockReturnValue(of({
+      id: 'process', result_id: 'request', status: 'pending',
+    }));
     store.loadSetup('report', 'report-1');
     store.toggleJob('job-1', true);
-    expect(store.canSubmit()).toBe(false);
-    expect(store.error()).toContain('profile used by this report');
+    expect(store.profileId()).toBe('default-profile');
+    expect(store.canSubmit()).toBe(true);
     store.submit();
-    expect(api.createTailoring).not.toHaveBeenCalled();
+    expect(api.createTailoring).toHaveBeenCalledWith({
+      job_ids: ['job-1'], profile_id: 'default-profile', cv_mode: 'per_job',
+      cover_letter: { enabled: false }, output_language: 'English',
+    });
   });
 
   it('allows job-based profile choice and resets the language without updating the profile', () => {

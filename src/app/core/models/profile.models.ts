@@ -1,3 +1,8 @@
+export const PROFILE_OUTPUT_LANGUAGES: readonly string[] = [
+  'English', 'French', 'Spanish', 'Mandarin Chinese', 'Hindi', 'Arabic',
+  'Portuguese', 'Bengali', 'Russian', 'Japanese', 'German',
+];
+
 export type ProfileData = Record<string, unknown>;
 
 export const SKILL_LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Expert'] as const;

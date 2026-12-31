@@ -433,6 +433,24 @@ describe('MatchingSessionPage', () => {
     expect(api.submitMatching).toHaveBeenCalledOnce();
   });
 
+  it('links completed matching results to normalized job details', () => {
+    api.getMatchingReport.mockReturnValue(of({
+      id: 'report-1',
+      status: 'done',
+      results: [{
+        id: 'result-1', jobId: 'job-1', score: 80, eligible: true,
+        scoringStatus: 'scored', rank: 1,
+      }],
+    }));
+    addJob();
+    const page = render();
+
+    page.querySelector<HTMLButtonElement>('[data-testid="confirm-matching"]')?.click();
+    fixture.detectChanges();
+
+    expect(page.querySelector('a[href="/normalized-jobs/job-1"]')?.textContent).toContain('Job job-1');
+  });
+
   it('preserves unknown processing states and exposes polling recovery without false success', async () => {
     vi.useFakeTimers();
     api.submitMatching.mockReturnValue(

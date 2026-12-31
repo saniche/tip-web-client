@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { TipApi } from '../../../core/api/tip-api';
+import { PROFILE_OUTPUT_LANGUAGES } from '../../../core/models/profile.models';
 import { TailoringProcess } from '../../../core/models/tailored-cv';
 import { AuthStore } from '../../../core/state/auth-store';
 import { TailoredCvStore } from '../../../core/state/tailored-cv-store';
@@ -37,10 +38,16 @@ describe('Tailoring session workspace', () => {
         ]),
         { provide: AuthStore, useValue: { authSession: () => ({ sessionKey: 'token', user: { email: 'test@example.test' } }) } },
         { provide: TipApi, useValue: {
-          listProfiles: () => of([{
-            created_at: '2026-10-23T12:00:00Z', id: 'profile-123', is_default: true,
-            label: 'Engineering', output_language: 'English', updated_at: '2026-10-23T12:00:00Z',
-          }]),
+          listProfiles: () => of([
+            {
+              created_at: '2026-10-23T12:00:00Z', id: 'profile-123', is_default: true,
+              label: 'Engineering', output_language: 'English', updated_at: '2026-10-23T12:00:00Z',
+            },
+            {
+              created_at: '2026-10-24T12:00:00Z', id: 'profile-456', is_default: false,
+              label: 'Alternate', output_language: 'French', updated_at: '2026-10-24T12:00:00Z',
+            },
+          ]),
           listTailoringRequests: () => of([]),
           getNormalizedJob: (id: string) => of({ id, title: `Title ${id}`, status: 'completed' }),
           getProfileVersion: (id: string) => of({ id, data: { skills: ['TypeScript'] } }),
@@ -76,6 +83,12 @@ describe('Tailoring session workspace', () => {
     expect(createTailoring).not.toHaveBeenCalled();
     expect(store.profileId()).toBe('profile-123');
     expect(store.language()).toBe('English');
+    const language = harness.routeNativeElement?.querySelector<HTMLSelectElement>('#tailoring-language');
+    expect(language).toBeTruthy();
+    expect(language?.value).toBe('English');
+    expect(Array.from(language!.options).map((option) => option.value)).toEqual([
+      '', ...PROFILE_OUTPUT_LANGUAGES,
+    ]);
     store.language.set('French');
     store.mode.set('general');
     await harness.navigateByUrl('/tailoring-session?jobId=job-2', TailoredCvSetup);
@@ -130,7 +143,7 @@ describe('Tailoring session workspace', () => {
     expect(createTailoring).not.toHaveBeenCalled();
   });
 
-  it('asks before replacing an incompatible draft and pins report jobs and profile', async () => {
+  it('asks before replacing an incompatible draft and allows changing the report profile', async () => {
     await harness.navigateByUrl('/tailoring-session?jobId=job-1', TailoredCvSetup);
     harness.detectChanges();
     store.language.set('Spanish');
@@ -150,6 +163,12 @@ describe('Tailoring session workspace', () => {
     expect(store.sessionSource()).toBe('report');
     expect(store.sessionSourceId()).toBe('report-2');
     expect(store.profileId()).toBe('profile-123');
+    const profileSelect = harness.routeNativeElement?.querySelector<HTMLSelectElement>('#tailoring-profile');
+    expect(profileSelect?.disabled).toBe(false);
+    profileSelect!.value = 'profile-456';
+    profileSelect!.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    expect(store.profileId()).toBe('profile-456');
     expect(store.jobs().map((job) => job.id)).toEqual(['report-job']);
     store.toggleJob('report-job', true);
     await harness.navigateByUrl('/tailored-cvs', OtherPage);

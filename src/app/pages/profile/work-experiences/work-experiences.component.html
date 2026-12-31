@@ -22,11 +22,11 @@
           </label>
           <label class="col-12 col-md-6">
             Start date
-            <input class="form-control" type="date" [value]="experience.StartDate ?? ''" (input)="updateText($index, 'StartDate', $event)" />
+            <input class="form-control" type="month" [value]="monthInputValue(experience.StartDate)" (input)="updateMonth($index, 'StartDate', $event)" />
           </label>
           <label class="col-12 col-md-6">
             End date
-            <input class="form-control" type="date" [value]="experience.EndDate ?? ''" (input)="updateText($index, 'EndDate', $event)" />
+            <input class="form-control" type="month" [value]="monthInputValue(experience.EndDate)" (input)="updateMonth($index, 'EndDate', $event)" />
           </label>
           <label class="col-12">
             Summary

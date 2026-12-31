@@ -76,8 +76,7 @@ export class TailoredCvStore {
     !this.accepted() && !this.submissionUncertain() && !this.activeRequest() && this.profileReady() &&
     this.sessionCoordinator.session.status() === 'open' &&
     this.selectedJobIds().length > 0 && this.selectedJobIds().length <= 10 &&
-    !!this.profileId() && !!this.language().trim() &&
-    (!this.reportSource() || this.reportProfileId() === this.profileId()),
+    !!this.profileId() && !!this.language().trim(),
   );
 
   constructor() {
@@ -208,25 +207,23 @@ export class TailoredCvStore {
         if (reportSource) {
           const report = reportSource.report;
           const summary = reportSource.reports.find((item) => item.id === id);
-          if (report.id !== id || !summary?.profileId) {
-            this.error.set('The profile used by this report is unavailable. Open the report again or start from a job.');
+          if (report.id !== id) {
+            this.error.set('The service returned a different report identifier.');
             this.loading.set(false);
             return;
           }
-          this.reportProfileId.set(summary.profileId);
+          this.reportProfileId.set(summary?.profileId ?? report.profileId ?? null);
           jobIds = restore
             ? [...restoredJobs]
             : [...new Set(report.results.map((result) => result.jobId?.trim()).filter(isNonEmpty))];
         } else {
           jobIds = restore && restoredJobs.length ? [...restoredJobs] : id.trim() ? [id.trim()] : [];
         }
-        const selectedProfile = reportSource
+        const selectedProfile = (reportSource
           ? profiles.find((profile) => profile.id === this.reportProfileId())
-          : profiles.find((profile) => profile.is_default) ?? profiles[0];
+          : undefined) ?? profiles.find((profile) => profile.is_default) ?? profiles[0];
         if (!selectedProfile) {
-          this.error.set(reportSource
-            ? 'The profile used by this report is no longer available. Start from a job or restore that profile.'
-            : 'No profile is available. Build a profile before tailoring your CV.');
+          this.error.set('No profile is available. Build a profile before tailoring your CV.');
         } else {
           this.selectProfile(selectedProfile.id);
         }
@@ -362,17 +359,16 @@ export class TailoredCvStore {
         if (generation !== this.generation || (owner !== (this.auth.authSession().user?.email ?? null) || authToken !== (this.auth.authSession().sessionKey ?? null))) return;
         this.profiles.set(profiles);
         this.requests.set(requests);
-        const selected = this.reportSource()
-          ? profiles.find((profile) => profile.id === this.reportProfileId())
-          : profiles.find((profile) => profile.id === this.profileId()) ??
-            profiles.find((profile) => profile.is_default) ?? profiles[0];
+        const selected = profiles.find((profile) => profile.id === this.profileId()) ??
+          (this.reportSource()
+            ? profiles.find((profile) => profile.id === this.reportProfileId())
+            : undefined) ??
+          profiles.find((profile) => profile.is_default) ?? profiles[0];
         this.loading.set(false);
         if (!selected) {
           this.profileId.set('');
           this.profileReady.set(false);
-          this.error.set(this.reportSource()
-            ? 'The profile used by this report is no longer available. Start from a job or restore that profile.'
-            : 'No profile is available. Build a profile before tailoring your CV.');
+          this.error.set('No profile is available. Build a profile before tailoring your CV.');
           return;
         }
         const previousProfileId = this.profileId();
@@ -385,7 +381,6 @@ export class TailoredCvStore {
   }
 
   selectProfile(id: string): void {
-    if (this.reportSource() && id !== this.reportProfileId()) return;
     const profile = this.profiles().find((item) => item.id === id);
     this.profileId.set(profile?.id ?? '');
     this.profileReady.set(false);
